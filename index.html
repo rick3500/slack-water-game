@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slack Water: The Investigation</title>
+<meta name="description" content="A co-op detective game for one to four players on one screen. Work the Saltmarrow Island murder as the Maine State Police: search the island, question witnesses, request records, and build a case.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sea:#0e1d22;--sea2:#14292f;--sea3:#1b353c;--line:#2b4a52;--foam:#ebe7dd;--mute:#a3b6b3;--paper:#f4f1ea;--ink:#1b1d1f;--rule:#d9d3c5;--red:#e0483a;--warm:#ffd27a;--teal:#5fb8a5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--foam);font:16px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3,h4{font-family:Fraunces,Georgia,serif;line-height:1.1;margin:0 0 .5em}
+p{margin:0 0 .8em}
+button{font:600 15px Inter,sans-serif;min-height:42px;padding:9px 16px;border-radius:6px;border:0;background:var(--red);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left}
+button.ghost{background:transparent;color:var(--foam);border:1px solid var(--line)}
+button.ghost:hover:not(:disabled){background:var(--sea3)}
+button.small{min-height:34px;padding:6px 12px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+input,select,textarea{font:16px Inter,sans-serif;padding:10px 12px;border-radius:6px;border:1px solid var(--line);background:#0a171b;color:var(--foam);width:100%}
+textarea{min-height:180px;resize:vertical;line-height:1.5}
+code,pre,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+pre{background:#0a171b;border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-x:auto;font-size:13.5px;line-height:1.5}
+.mute{color:var(--mute)}
+.hide{display:none!important}
+
+/* Setup and interstitials */
+.screen{min-height:100vh;display:grid;place-items:center;padding:28px 18px;background:radial-gradient(ellipse at 50% 0,#1d3a42 0,var(--sea) 70%)}
+.card{background:var(--sea2);border:1px solid var(--line);border-radius:10px;padding:clamp(18px,3vw,32px);max-width:880px;width:100%;box-shadow:0 30px 80px #0009}
+.kicker{font:600 12px/1 Inter,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--warm);margin-bottom:10px}
+.title{font-size:clamp(40px,7vw,72px);margin:0}
+.sub{font:italic 22px Georgia,serif;color:var(--mute);margin:4px 0 18px}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.seat{border:1px solid var(--line);border-radius:8px;padding:12px;background:#0f2126;display:flex;flex-direction:column;gap:8px}
+.seat .who{display:flex;gap:10px;align-items:center}
+.seat p{font-size:13.5px;color:var(--mute);margin:0}
+.face{flex:none;width:52px;height:65px;border-radius:5px;object-fit:cover;background:#22414a;display:grid;place-items:center;font:700 18px Fraunces,Georgia,serif;color:var(--warm)}
+.face.sm{width:36px;height:45px;font-size:14px}
+.face.lg{width:150px;height:188px;font-size:44px}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.opt{border:1px solid var(--line);background:transparent;color:var(--foam)}
+.opt[aria-pressed=true]{background:var(--sea3);border-color:var(--warm);color:var(--warm)}
+.brief p{font-size:17.5px;max-width:40em}
+.brief video{width:100%;border-radius:8px;margin:8px 0 16px;background:#000;aspect-ratio:16/9}
+
+/* Game layout */
+.top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 18px;background:#0b181cf2;border-bottom:1px solid var(--line)}
+.top .brand{font:700 20px Fraunces,Georgia,serif}
+.top .clock{font:600 15px "IBM Plex Mono",monospace;color:var(--warm)}
+.top .lead{display:flex;align-items:center;gap:8px;font-weight:600}
+.top .grow{flex:1}
+.bar{height:6px;border-radius:3px;background:#22414a;overflow:hidden;width:140px}
+.bar i{display:block;height:100%;background:var(--warm)}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:0;min-height:calc(100vh - 60px)}
+@media(max-width:980px){.game{grid-template-columns:minmax(0,1fr)}}
+.left{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.right{border-left:1px solid var(--line);background:#0c1a1e;display:flex;flex-direction:column;min-height:0}
+@media(max-width:980px){.right{border-left:0;border-top:1px solid var(--line)}}
+
+.map{position:relative;width:100%;aspect-ratio:1536/1024;border-radius:8px;overflow:hidden;box-shadow:0 18px 40px #0008;background:#050a0d}
+.map img{width:100%;height:100%;display:block;object-fit:cover}
+.pin{position:absolute;transform:translate(-50%,-50%);min-height:0;padding:6px 10px 6px 8px;border-radius:999px;background:#0b181ce6;border:1px solid var(--warm);color:var(--foam);font-size:13px;white-space:nowrap;box-shadow:0 4px 14px #000a}
+.pin::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--warm);flex:none}
+.pin.locked{border-color:#55707a;color:#93a6aa}.pin.locked::before{background:#55707a}
+.pin.on{background:var(--warm);color:#1b1d1f}.pin.on::before{background:var(--red)}
+.pin .n{font:700 11px Inter;background:var(--red);color:#fff;border-radius:9px;padding:1px 6px}
+.pin.done .n{display:none}
+.desk{display:flex;gap:10px;flex-wrap:wrap}
+
+.place{background:var(--sea2);border:1px solid var(--line);border-radius:8px;padding:16px}
+.place h2{font-size:26px;margin-bottom:4px}
+.acts{display:grid;gap:8px;margin-top:12px}
+.act{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:#0f2126}
+.act .l{display:flex;gap:10px;align-items:center}
+.act .t{font-weight:600}
+.act .m{font-size:13px;color:var(--mute)}
+.act.did{opacity:.55}
+.people{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.person{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:#0f2126}
+
+/* Sidebar */
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{background:transparent;border-radius:0;color:var(--mute);border-bottom:3px solid transparent;flex:1;justify-content:center;min-height:46px;padding:8px 10px}
+.tabs button[aria-selected=true]{color:var(--foam);border-bottom-color:var(--warm)}
+.pane{padding:14px 16px;overflow-y:auto;flex:1}
+.team{display:grid;gap:10px}
+.det{border:1px solid var(--line);border-radius:8px;padding:10px;background:#0f2126}
+.det .h{display:flex;gap:10px;align-items:center}
+.det .nm{font-weight:700}
+.tag{font:700 10.5px/1 Inter;letter-spacing:.12em;text-transform:uppercase;padding:3px 6px;border-radius:4px;background:#22414a;color:var(--mute)}
+.tag.ai{background:#29436b;color:#bcd3ff}.tag.you{background:#5b3a16;color:var(--warm)}
+.say{margin-top:8px;font-size:14.5px;background:#132a30;border-left:3px solid var(--teal);padding:8px 10px;border-radius:0 6px 6px 0}
+.say b{color:var(--teal)}
+.ex{border:1px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:6px;padding:12px 14px;margin-bottom:10px}
+.ex .no{font:700 11px Inter;letter-spacing:.16em;text-transform:uppercase;color:#a13b2e}
+.ex h4{font-size:18px;margin:2px 0 6px}
+.ex p{font-size:14.5px}
+.ex pre{background:#ebe6da;border-color:#d3ccbb;color:#222}
+.ex video{width:100%;border-radius:5px;background:#000;aspect-ratio:16/9;margin-top:4px}
+.ex.new{box-shadow:0 0 0 3px var(--warm)}
+.gap{border:1px dashed #44646d;color:#7f979c;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:13.5px}
+.log p{font-size:14px;border-bottom:1px solid #1d363d;padding-bottom:8px}
+.log .tm{font:600 12px "IBM Plex Mono";color:var(--warm);margin-right:6px}
+.req{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:14px}
+
+/* Dialog */
+dialog{border:0;padding:0;background:transparent;color:var(--foam);max-width:min(980px,96vw);width:100%}
+dialog::backdrop{background:#030809cc}
+.dlg{background:var(--sea2);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;max-height:92vh}
+.dlg .hd{display:flex;gap:16px;align-items:flex-start;padding:18px 20px;border-bottom:1px solid var(--line)}
+.dlg .bd{padding:16px 20px;overflow-y:auto;position:relative}
+.dlg .ft{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.qa{margin-bottom:14px}
+.qa .q{font-weight:700;color:var(--warm)}
+.qa .a{white-space:pre-wrap;font:17px/1.55 Georgia,serif}
+.qa video{width:100%;max-width:520px;border-radius:6px;margin-top:8px;background:#000;aspect-ratio:16/9}
+.qs{display:grid;gap:8px;margin-top:10px}
+.qs button{background:#0f2126;border:1px solid var(--line);color:var(--foam);font-weight:600}
+.qs button:hover{border-color:var(--warm)}
+.found{display:grid;gap:4px;margin:6px 0}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;margin:3px 4px 3px 0}
+@media(max-width:640px){.face.lg{width:72px;height:90px;font-size:26px}.dlg .hd{padding:12px 14px;gap:12px}.dlg .hd h2{font-size:22px}.dlg .hd p{font-size:14px;margin:0 0 4px}.dlg .bd{padding:12px 14px}.qa .a{font-size:16px}.top{gap:6px 12px;padding:8px 12px}.top .bar{display:none}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b181c;border:1px solid var(--warm);border-radius:8px;padding:10px 16px;z-index:50;box-shadow:0 10px 30px #000a;max-width:90vw}
+</style>
+</head>
+<body>
+
+<!-- Setup -->
+<section class="screen" id="setup" hidden>
+ <div class="card">
+  <div class="kicker">A co-op detective game for 1 to 4 players on one screen</div>
+  <h1 class="title">Slack Water</h1>
+  <div class="sub">The Investigation</div>
+  <p>A man is dead on a tidal island off the coast of Maine, and the sea has just closed the only road. You are the Maine State Police. Search the island, question the people on it, and ask the mainland for records. Nothing arrives unless your team goes and gets it.</p>
+  <h3 style="margin-top:22px">Who is playing?</h3>
+  <p class="mute">Take a seat for each player. Every empty seat is filled by an AI partner who does that job when you ask, and offers ideas when you are stuck.</p>
+  <div class="seats" id="seats"></div>
+  <h3>How much should the partners help?</h3>
+  <div class="opts" id="hintopts" role="group" aria-label="Partner hints">
+   <button class="opt" data-h="0">Quiet: only suggest what to do next</button>
+   <button class="opt" data-h="1">Nudges: ask the right questions</button>
+   <button class="opt" data-h="2">Pointers: say which pieces to put together</button>
+  </div>
+  <p class="mute" style="font-size:14px">Partners only know what your team has found. They never know the answer.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button id="start">Begin the investigation</button><button class="ghost" id="howto">How to play</button></div>
+ </div>
+</section>
+
+<!-- Chapter opening -->
+<section class="screen" id="brief" hidden><div class="card brief" id="briefcard"></div></section>
+
+<!-- Game -->
+<div id="game" hidden>
+ <header class="top">
+  <span class="brand">Slack Water</span>
+  <span id="chap" class="mute"></span>
+  <span class="clock" id="clock"></span>
+  <span class="bar" title="Time left today"><i id="timebar"></i></span>
+  <span class="grow"></span>
+  <span class="lead" id="lead"></span>
+  <button class="ghost small" id="endday">End the day</button>
+  <button class="ghost small" id="menu">Menu</button>
+ </header>
+ <main class="game">
+  <section class="left">
+   <div class="map" id="map"><img src="island-v2.jpg" alt="Saltmarrow Island at night: the house and workshop at the center, the Garden Cottage to the west, the boathouse to the south, the chapel ruin to the north, and the tidal bar running west to Wickham Harbor."></div>
+   <div class="desk"><button class="ghost" id="deskbtn">Mainland desk: records, labs and video interviews</button></div>
+   <div class="place" id="place"></div>
+  </section>
+  <aside class="right">
+   <div class="tabs" role="tablist">
+    <button role="tab" data-tab="team" aria-selected="true">Team</button>
+    <button role="tab" data-tab="board">Evidence</button>
+    <button role="tab" data-tab="people">People</button>
+    <button role="tab" data-tab="log">Log</button>
+    <button role="tab" data-tab="notes">Notes</button>
+   </div>
+   <div class="pane" id="pane"></div>
+  </aside>
+ </main>
+</div>
+
+<dialog id="dlg"><div class="dlg" id="dlgbody"></div></dialog>
+
+<script>// Slack Water: The Investigation. Story data.
+//
+// Every fact a character states or an exhibit shows comes from slack-water-case-file.md.
+// Lines written for the game only connect those facts (who says what, and when);
+// they add no evidence. Nothing here may come from the answer key: the build refuses
+// any line of the solution, and the partner hints are questions, never conclusions.
+//
+// Conditions ("req") and rewards ("gives") are short tokens:
+//   ex:ID     an exhibit has been found          fact:ID   something has been learned
+//   met:ID    a person can be interviewed         act:ID    an action has been done
+//   ch>=N     the chapter has reached N           not:TOKEN the token is absent
+//   req:ID    (gives only) file a request whose result arrives later (see REQUESTS)
+//   clip:ID   (gives only) play an evidence clip
+window.STORY = {
+  title: 'Slack Water',
+  subtitle: 'The Investigation',
+
+  chapters: [
+    { id: 1, title: 'Wednesday morning', day: 'Wednesday, December 4', start: '08:10', end: '13:00',
+      intro: [
+        'At 07:12 the housekeeper of Saltmarrow House called 911. Her employer, Ambrose Thane, 72, lay dead in his workshop.',
+        'Your car crossed the bar at 07:41. At 08:05 the sea closed it behind you. Until it opens again this afternoon, nobody comes and nobody goes: just your team, the dead man, his nephew and his housekeeper.',
+        'The mainland is a phone call away. Everything else, you will have to find.' ],
+      clip: 'b6-cut-off' },
+    { id: 2, title: 'Wednesday afternoon', day: 'Wednesday, December 4', start: '13:00', end: '18:00', soon: true },
+    { id: 3, title: 'Thursday', day: 'Thursday, December 5', start: '09:00', end: '17:00', soon: true },
+    { id: 4, title: 'Friday and Saturday', day: 'Friday, December 6', start: '09:00', end: '19:00', soon: true },
+    { id: 5, title: 'The charge', day: 'Monday, December 9', start: '09:00', end: '12:00', soon: true },
+  ],
+
+  // The four detectives. Players take seats; an AI partner fills any empty one.
+  roles: [
+    { id: 'garrow', name: 'DS Nell Garrow', short: 'Garrow', img: 'garrow', kind: 'interview', verb: 'Question',
+      blurb: 'Leads the case. Runs every interview and decides when to show a witness the evidence.' },
+    { id: 'okafor', name: 'Det. Sam Okafor', short: 'Okafor', img: 'okafor', kind: 'search', verb: 'Search',
+      blurb: 'Searches rooms, grounds and vehicles. Notices what is out of place.' },
+    { id: 'delgado', name: 'Tech. Rosa Delgado', short: 'Delgado', initials: 'RD', kind: 'forensic', verb: 'Examine',
+      blurb: 'Crime Scene Unit. Processes the body, the weapon and every trace, and talks to the medical examiner.' },
+    { id: 'bell', name: 'Det. Marcus Bell', short: 'Bell', initials: 'MB', kind: 'records', verb: 'Request',
+      blurb: 'Works the phones from the mainland: records, warrants, labs, and interviews by video.' },
+  ],
+
+  // Places on the island map (image coordinates, 1536 x 1024).
+  places: [
+    { id: 'workshop', name: 'The workshop', x: 1225, y: 365, ch: 1,
+      blurb: 'The old lifesaving station, three-foot granite walls, joined to the house by a glass corridor. Ambrose turned it into the finest horological workshop in New England.' },
+    { id: 'house', name: 'Saltmarrow House', x: 850, y: 345, ch: 1,
+      blurb: 'Granite, built in 1868 by a sea captain. Front hall, kitchen, study. The guest bedroom on the east side sits directly above the corridor to the workshop.' },
+    { id: 'drive', name: 'The front drive', x: 790, y: 448, ch: 1,
+      blurb: 'Gravel, a ring of granite edging, and Callum Thane\'s car parked beside yours.' },
+    { id: 'cottage', name: 'The Garden Cottage', x: 678, y: 262, ch: 2,
+      blurb: 'A hundred yards west, beyond the kitchen garden. Iris Penhallow lives here.' },
+    { id: 'boathouse', name: 'The boathouse', x: 975, y: 712, ch: 2,
+      blurb: '350 yards south along the shore path. Unused since Ambrose stopped sailing.' },
+    { id: 'chapel', name: 'Chapel ruin and Thane plot', x: 995, y: 112, ch: 3,
+      blurb: '400 yards north over the headland. A roofless stone shell; behind it the family plot, in red clay carted from the mainland in 1890.' },
+    { id: 'bar', name: 'The bar and the camera', x: 82, y: 430, ch: 3,
+      blurb: 'The gravel bar to Wickham Harbor. A license plate reader at the mainland end logs every vehicle both ways.' },
+  ],
+
+  // What a place says when the team arrives before its chapter.
+  notYet: {
+    cottage: 'Garrow: "The scene comes first. We will get to the grounds when the bar opens."',
+    boathouse: 'Garrow: "The scene comes first. We will get to the grounds when the bar opens."',
+    chapel: 'Garrow: "Nothing points us up the headland yet."',
+    bar: 'Bell: "The town\'s camera logs are a request away, but nobody has given us a reason to ask."',
+  },
+
+  // Exhibit numbers follow the case file, so gaps on the board show there is more to find.
+  exhibits: {
+    'ex1-body': { no: 1, title: 'The scene: the body', ch: 1, body: [
+      'Ambrose Thane, on the workshop floor between the bench and the stool. The stool is overturned.',
+      'The back of his head is broken.' ] },
+    'ex1-weapon': { no: 1, title: 'The scene: the weapon', ch: 1, clip: 's1-ex01-weapon', body: [
+      'A brass-cased lead driving weight (7 lb) from the partly dismantled regulator clock on the bench. Found on the floor 4 ft from the body. Blood and hair on the base.',
+      '**Latent prints:** Iris Penhallow (right thumb, right index), partially smudged, as if by a later grip. No other prints.',
+      '**Trace:** several fine white fibers caught in the knurled grip band.' ] },
+    'ex1-bench': { no: 1, title: 'The scene: the bench', ch: 1, body: [
+      'The **Pellow No. 3** chronometer in its box, with a card in Ambrose\'s handwriting: *"P3. NOT TO GO BACK."*',
+      'A loupe. Ambrose\'s bench notebook, bagged for the lab.',
+      'Ambrose\'s phone, face down, locked, 61% battery. Bagged for the lab.' ] },
+    'ex1-room': { no: 1, title: 'The scene: the room', ch: 1, body: [
+      'On the shelf above the bench, a stack of yellow microfiber polishing cloths.',
+      'The thermostat panel by the workshop door reads **64°F**. Taped beneath it, a label in Ambrose\'s hand: *"64°F. DO NOT CHANGE. THE OILS!"*',
+      'Workshop air temperature: **67°F**.' ] },
+    'ex1-hall': { no: 1, title: 'The scene: front hall and kitchen', ch: 1, body: [
+      'Front hall: the tall-case clock has stopped. Its hands stand at **3:04**.',
+      'Kitchen: a weekly rota pinned to the corkboard, in Ambrose\'s handwriting: *"Mon: please polish the brass shells of the regulator weights (on the workshop bench). Thank you. A.T."*' ] },
+    'ex2': { no: 2, title: 'Medical examiner, preliminary findings', ch: 1, body: [
+      '*Dr. Ruth Abernathy, Wednesday.*',
+      '**Cause of death:** blunt force trauma to the back of the head from a single blow with a heavy cylindrical object, consistent with the regulator weight. Struck from behind, probably while seated. No defensive injuries. Loss of consciousness was likely immediate; death would have followed within minutes, possibly up to ten or fifteen.',
+      '**Time of death:** using the body temperature at 08:40 and the measured room temperature of 67°F, estimated between **20:00 Tuesday and 00:00 Wednesday**.',
+      '**Stomach contents:** a partly digested meal (fish, potato, peas). Consistent with death roughly one to two hours after eating, though digestion varies widely, particularly in the elderly, and this cannot exclude a somewhat later time.',
+      'The victim has an implanted pacemaker. I have asked for it to be interrogated.' ] },
+    'ex3': { no: 3, title: 'Winding ledger for the hall clock', ch: 1, clip: 's1-ex03-hall-clock', body: [
+      'The clock has a 30-hour movement. A full winding runs it for about thirty hours. Last entries:',
+      '```\nNov 30   21:00   +1 sec   A.T.\nDec  1   21:00   +2 sec   A.T.\nDec  2   21:00   +2 sec   A.T.\n```',
+      'There are no further entries.' ] },
+    'ex4': { no: 4, title: 'Ambrose Thane\'s desk diary', ch: 1, body: [
+      'Found in the study.',
+      '```\nTue 3    M.K. 5:30.  Callum here.\n         Tell I.P.: the boathouse. Gone by Wed or I ring the police.\n\nWed 4    Hollis 10:00. Cl. 7 out. Bring P3 file.\n```' ] },
+  },
+
+  // Interviews. Questions open as the team learns things; "show" handles evidence put to a witness.
+  people: {
+    iris: { name: 'Iris Penhallow', img: 'iris', role: 'Housekeeper, 22 years. Found the body.', ch: 1, where: 'house',
+      setting: 'Iris Penhallow sits at the kitchen table in her coat, a cup of tea going cold in front of her.',
+      dflt: '"I don\'t know anything about that, I\'m sure."',
+      questions: [
+        { id: 'morning', q: 'Take us through this morning.', gives: ['fact:clock-stopped', 'clip:b5-what-iris-found'],
+          a: '"I let myself into the kitchen at five past seven to make his tea. The first thing I noticed was the quiet. The clock in the hall had stopped. Twenty-two years I\'ve been in this house and it ticked through every second of them. The hands were at four minutes past three.\n\nI found him in the workshop. The air in there was close and stale, warmer than I have ever known it. He was on the floor between his bench and the stool, and the stool knocked over. The back of his head... And the weight from his clock, four feet off, dark at the bottom. I rang 911 at twelve minutes past."' },
+        { id: 'evening', q: 'What happened yesterday evening?', gives: ['met:callum', 'fact:kell', 'fact:fisk', 'clip:b3-dinner'],
+          a: '"I served dinner at a quarter past six: Mr. Thane, Mr. Callum, and Dr. Kell from the museum. Fish pie. It was not a happy meal, and it was over by a quarter to seven. Then Mr. Fisk came and they were at it in the study; you could hear it from the dining room. Mr. Fisk went out the front about seven and slammed the door. Mr. Thane and Dr. Kell went back through to the workshop. I finished the dishes, went home to the cottage about ten past seven, and stayed in all evening with the television."' },
+        { id: 'fisk', q: 'What did you hear between Mr. Thane and Mr. Fisk?', req: ['q:iris.evening'], gives: ['fact:fisk-threat', 'clip:b4-fisk-and-ambrose'],
+          a: '"I was clearing the dining room. Mr. Thane shouted, \'You\'ll get nothing from me, Leonard. Nothing!\' And Mr. Fisk said, \'Then God help you, Ambrose.\' Then the front door slammed. About seven."' },
+        { id: 'fisk2', q: 'Who is Leonard Fisk to Mr. Thane?', req: ['fact:fisk'],
+          a: '"Mr. Fisk and Mr. Thane were friends once. Partners. They split up in \'79, before my time. Mr. Thane never said why."' },
+        { id: 'afternoon', q: 'Did anything else happen yesterday?', req: ['q:iris.evening'], gives: ['fact:will', 'fact:hollis', 'clip:b2-study-door'],
+          a: '"Mr. Callum came in the afternoon, about three. He and Mr. Thane had words in the study, about money. I was dusting the hall. I heard Mr. Thane say, \'Not another dollar, Callum. I\'m seeing Hollis on Wednesday about my will, and you\'d do well to think about that.\'"' },
+        { id: 'ambrose', q: 'What kind of man was Mr. Thane?', gives: ['fact:precise'],
+          a: '"The most precise man anyone on this coast ever met. Thirty-one years he wound that clock in the hall at nine o\'clock every night, exactly, and wrote it in his ledger. He kept the workshop at sixty-four degrees because warmth thins the oils in the old movements. And no cotton near his bench, ever. Lint."' },
+        { id: 'heat', q: 'You said the workshop was warm. Did he ever change the heating?', req: ['q:iris.morning'], gives: ['fact:gloves-iris'],
+          a: '"Forty years he kept it at sixty-four. He\'d have had my head for touching that dial. He was the same about cotton: rubber gloves for me, those blue ones for him, and he scolded that museum woman every single time she forgot. Mr. Fisk too, back when he used to visit; those appraisers all carry the white ones."' },
+        { id: 'island', q: 'Who else was on the island last night?', req: ['q:iris.evening'], gives: ['fact:iris-only'],
+          a: '"Just Mr. Callum up at the house, and me in the cottage. Dr. Kell and Mr. Fisk had gone."' },
+      ],
+      show: {
+        'ex1-weapon': { gives: ['fact:prints-explained'], a: '"The weight? I polished the brass on those weights on Monday. He asked me to; it\'s on the rota in the kitchen. Of course my prints are on it."' },
+        'ex4': { gives: ['fact:boathouse-lead'], a: '(She looks at the page for a long moment.) "Nobody has used the boathouse since he stopped sailing. I couldn\'t tell you what he meant by it."' },
+        'ex3': { a: '"He never missed it. Not once. Nine o\'clock, every night."' },
+        'ex1-room': { a: '"Sixty-four. You see his label. Forty years."' },
+      } },
+
+    callum: { name: 'Callum Thane', img: 'callum', role: 'Nephew and only living relative. Stayed the night.', ch: 1, where: 'house',
+      setting: 'Callum Thane, 34, in yesterday\'s clothes, in the morning room. He looks as if he has not slept, though he says he did.',
+      dflt: '"I don\'t know what you want me to say about that."',
+      questions: [
+        { id: 'arrived', q: 'When did you arrive, and why?', gives: ['fact:will'],
+          a: '"I got here around three. Uncle and I had words about money; I won\'t pretend we didn\'t. He said he was seeing Hollis about his will. I took that to mean he was cutting me out."' },
+        { id: 'kell', q: 'Tell us about Dr. Kell\'s visit.', gives: ['fact:kell', 'fact:gloves-kell'],
+          a: '"Dr. Kell came at half past five and they went straight to the workshop. When she came out for dinner she was peeling off those white cotton gloves museum people wear, and Uncle was grumbling about lint."' },
+        { id: 'dinner', q: 'How was dinner?', gives: ['fact:car-unlocked', 'fact:debts'],
+          a: '"Dinner was awful. He made a crack about my \'creditors\' in front of her. I said something about how nobody locks anything on Saltmarrow, not even me, I leave my car open all year, and he said that was my whole problem in one sentence."' },
+        { id: 'evening', q: 'Where were you from seven o\'clock?', gives: ['fact:fisk', 'fact:alibi-call'],
+          a: '"Fisk turned up, and they went into the study and shouted. I went upstairs at about ten to seven. From seven until about twenty to eight I was on a video call with Priya, Priya Nair, recording our podcast. After that I read. I was asleep by ten and heard nothing all night."' },
+        { id: 'text', q: 'Did you hear from your uncle again last night?', gives: ['fact:text'],
+          a: '"At a quarter to nine I got a text from him telling me not to disturb him. Which is strange, honestly; he never texts me. He rings. I assumed he was too angry to talk. I left him alone."' },
+        { id: 'room', q: 'Where is your room?', gives: ['fact:east-room'],
+          a: '"The guest room on the east side. Over the corridor to the workshop, if that\'s what you\'re asking."' },
+      ],
+      show: {
+        'ex4': { a: '"\'Callum here.\' That\'s me, then. One line." (He reads the rest and shrugs.) "Hollis was his lawyer. I don\'t know what \'Cl. 7\' is."' },
+        'ex1-weapon': { a: '"I never went near the workshop."' },
+      } },
+
+    kell: { name: 'Dr. Miriam Kell', img: 'kell', role: 'Director, Pellmouth Maritime Museum. Dined at Saltmarrow.', ch: 1, where: 'video',
+      setting: 'By video from her office at the Pellmouth Maritime Museum. Bookshelves, a framed chart of the Gulf of Maine.',
+      dflt: '"I\'m not sure how I can help with that, Detective."',
+      questions: [
+        { id: 'why', q: 'Why were you at Saltmarrow yesterday?', gives: ['fact:loan'],
+          a: '"Ambrose asked me over to discuss renewing the loan. Our new gallery opens in the spring and his collection is its centerpiece."' },
+        { id: 'evening', q: 'Take us through your evening.',
+          a: '"We spent an hour in the workshop before dinner. Dinner was uncomfortable; there was obviously some family friction. Then Mr. Fisk arrived and there was shouting."' },
+        { id: 'after', q: 'And after Mr. Fisk left?', req: ['q:kell.evening'], gives: ['fact:kell-emails'],
+          a: '"Afterward Ambrose and I went back to the workshop for a little while to finish our conversation. He was tired, but in good spirits. He walked me to the corridor door at about a quarter past seven and said he had his clocks to see to. I sat in my car in the drive answering emails for a while, then drove home."' },
+        { id: 'pellow', q: 'Tell us about the Pellow No. 3.', req: ['ex:ex1-bench'], gives: ['fact:pellow-service'],
+          a: '"The Pellow? It went back to him in mid-November for its five-yearly service. He didn\'t mention any problem with it. It is one of three known to survive. London, around 1784, Josiah Pellow." (A pause.) "I can\'t believe he\'s gone. He was the most exacting man I have ever known."' },
+      ],
+      show: {
+        'ex1-bench': { a: '"\'Not to go back\'?" (She frowns at the card.) "He didn\'t say anything to me about that. He didn\'t mention any problem with it."' },
+        'ex4': { a: '"M.K. at half past five. That was me. The rest I couldn\'t tell you."' },
+      } },
+  },
+
+  // Actions at places, by role. cost is in minutes of the team's day.
+  actions: [
+    // Workshop
+    { id: 'body', place: 'workshop', role: 'delgado', label: 'Examine the body', cost: 25, gives: ['ex:ex1-body'],
+      text: 'Delgado kneels by the body and works slowly: position, the overturned stool, the wound.' },
+    { id: 'weapon', place: 'workshop', role: 'delgado', label: 'Process the weapon', cost: 35, gives: ['ex:ex1-weapon'],
+      text: 'Delgado photographs the weight where it lies, then lifts prints and picks trace from the grip with tweezers.' },
+    { id: 'bench', place: 'workshop', role: 'okafor', label: 'Search the bench', cost: 30, gives: ['ex:ex1-bench', 'fact:phone', 'fact:notebook'],
+      text: 'Okafor goes over the bench inch by inch: the half-dismantled regulator, a box, a card, a notebook, a phone.' },
+    { id: 'room', place: 'workshop', role: 'okafor', label: 'Look around the room', cost: 20, gives: ['ex:ex1-room'],
+      text: 'Okafor walks the walls: shelves, the door, the thermostat. Delgado takes the air temperature.' },
+    { id: 'me', place: 'workshop', role: 'delgado', label: 'Phone the medical examiner', cost: 20, req: ['ex:ex1-body'], gives: ['ex:ex2', 'req:pacemaker', 'fact:pacemaker'],
+      text: 'Delgado reads the body temperature and the room temperature down the line to Dr. Ruth Abernathy, who calls back before noon.' },
+    // House
+    { id: 'hall', place: 'house', role: 'okafor', label: 'Examine the front hall', cost: 15, gives: ['ex:ex1-hall', 'ex:ex3', 'fact:clock-stopped'],
+      text: 'The tall-case clock stands silent. On the shelf beside it, a ledger. Through to the kitchen, a rota on the corkboard.' },
+    { id: 'study', place: 'house', role: 'okafor', label: 'Search the study', cost: 30, gives: ['ex:ex4', 'fact:hollis', 'fact:kell'],
+      text: 'Okafor goes through the study: a locked display case of pocket chronometers, a desk, a diary open on the blotter.' },
+    // Drive
+    { id: 'cars', place: 'drive', role: 'okafor', label: 'Look over the parked cars', cost: 10, gives: ['fact:cars'],
+      text: 'Okafor walks the drive and looks through the windows. Callum\'s car is locked. Nothing on the seats.' },
+    // Records (Bell), not tied to a place
+    { id: 'video-kell', place: 'mainland', role: 'bell', label: 'Set up a video interview with Dr. Kell', cost: 15, req: ['fact:kell'], gives: ['met:kell'],
+      text: 'Bell reaches Dr. Kell at the Pellmouth Maritime Museum. She can talk at eleven.' },
+    { id: 'phone-lab', place: 'mainland', role: 'bell', label: 'Send Ambrose\'s phone to digital forensics', cost: 10, req: ['fact:phone'], gives: ['req:phone'],
+      text: 'Bell books the phone in with the state lab. A full extraction takes days.' },
+    { id: 'notebook-lab', place: 'mainland', role: 'bell', label: 'Send the bench notebook to the lab', cost: 10, req: ['fact:notebook'], gives: ['req:notebook'],
+      text: 'Bell logs the notebook for the crime lab. They will photograph every page.' },
+    { id: 'priya', place: 'mainland', role: 'bell', label: 'Ask Priya Nair for the podcast recording', cost: 15, req: ['fact:alibi-call'], gives: ['req:podcast'],
+      text: 'Bell finds Priya Nair through the podcast\'s website. She agrees to export the call recording with its timestamps.' },
+    { id: 'hollis', place: 'mainland', role: 'bell', label: 'Contact Gerald Hollis, Ambrose\'s attorney', cost: 15, req: ['fact:hollis'], gives: ['req:hollis'],
+      text: 'Bell leaves word with Hollis\'s office. He will give a statement and the will.' },
+    { id: 'thermo', place: 'mainland', role: 'bell', label: 'Request the thermostat\'s event log', cost: 15, req: ['ex:ex1-room'], gives: ['req:thermostat'],
+      text: 'Bell finds the thermostat\'s maker from the model number Delgado read off the panel, and asks for the device history.' },
+    { id: 'kell-emails', place: 'mainland', role: 'bell', label: 'Ask the museum for Dr. Kell\'s emails from last night', cost: 15, req: ['fact:kell-emails'], gives: ['req:emails'],
+      text: 'Bell asks the museum\'s deputy director, Owen Price, for the emails Dr. Kell says she sent from the drive.' },
+  ],
+
+  // Requests: what a records request delivers, and when. Shown as "pending" until then.
+  requests: {
+    pacemaker: { title: 'Pacemaker interrogation (Veritas Cardiac)', ready: 4 },
+    phone: { title: 'Extraction of the victim\'s phone', ready: 4 },
+    notebook: { title: 'Bench notebook, page by page', ready: 4 },
+    podcast: { title: 'Podcast call recording', ready: 4 },
+    hollis: { title: 'Statement of Gerald Hollis and the will', ready: 4 },
+    thermostat: { title: 'Workshop thermostat event log', ready: 4 },
+    emails: { title: 'Dr. Kell\'s emails, via Owen Price', ready: 4 },
+  },
+
+  // Partner hints. "say" is in the partner's voice. Level 1 = nudges, 2 = pointers.
+  // Each is a question about evidence the team already holds, never a conclusion.
+  hints: [
+    { id: 'h-thermo', by: 'delgado', level: 1, req: ['ex:ex1-room'],
+      say: 'His own label says never change it from sixty-four. The room is sixty-seven at nine in the morning, with the door open. Does that thermostat keep a history?' },
+    { id: 'h-clock', by: 'okafor', level: 1, req: ['ex:ex3', 'fact:clock-stopped'],
+      say: 'Thirty-one years and he never missed winding that clock. So why has it stopped?' },
+    { id: 'h-clock2', by: 'okafor', level: 2, req: ['ex:ex3', 'fact:clock-stopped'],
+      say: 'A thirty-hour movement, last wound at nine on the second. Count forward thirty hours and compare it with the hands.' },
+    { id: 'h-prints', by: 'delgado', level: 1, req: ['ex:ex1-weapon', 'fact:prints-explained'],
+      say: 'The rota explains her prints on the weight. Does it explain why they are smudged?' },
+    { id: 'h-fibers', by: 'delgado', level: 1, req: ['ex:ex1-weapon'],
+      say: 'White fibers in the grip, in a workshop where he banned cotton. Who handles things in white cotton?' },
+    { id: 'h-fibers2', by: 'garrow', level: 2, req: ['ex:ex1-weapon', 'fact:gloves-iris'],
+      say: 'Iris told us who wore what in that room: rubber, blue, white. Put that next to the fibers on the grip.' },
+    { id: 'h-text', by: 'garrow', level: 1, req: ['fact:text'],
+      say: 'Callum says his uncle never texted him, he rang. So who decides to text, and why that night? We will want that phone opened up.' },
+    { id: 'h-boathouse', by: 'garrow', level: 1, req: ['ex:ex4', 'fact:boathouse-lead'],
+      say: '"Gone by Wed or I ring the police." Somebody had to be gone. Iris says nobody uses the boathouse. Then why is it in his diary?' },
+    { id: 'h-car', by: 'okafor', level: 1, req: ['fact:car-unlocked'],
+      say: 'He leaves his car open all year, and he said so at dinner, in front of a guest. Today it is locked.' },
+    { id: 'h-pellow', by: 'okafor', level: 1, req: ['ex:ex1-bench'],
+      say: '"P3. NOT TO GO BACK." Go back where? If it belongs to a collection on loan somewhere, somebody should ask the borrower.' },
+    { id: 'h-kell-emails', by: 'bell', level: 1, req: ['fact:kell-emails'],
+      say: 'She says she sat in the drive answering emails. Emails leave a record. Worth asking for them.' },
+    { id: 'h-will', by: 'bell', level: 1, req: ['fact:will', 'ex:ex4'],
+      say: 'Callum thinks the will was about him. The diary says "Cl. 7 out." Which clause is seven? The attorney will know.' },
+  ],
+};
+</script>
+<script>
+'use strict';
+const ST = window.STORY;
+const KEY = 'slackwater-investigation-v1';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Small markdown: code fences, **bold**, *italic*, paragraphs.
+function md(lines) {
+  return [].concat(lines).map((l) => {
+    if (l.startsWith('```')) return '<pre>' + esc(l.replace(/^```\n?|\n?```$/g, '')) + '</pre>';
+    return '<p>' + esc(l).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>') + '</p>';
+  }).join('');
+}
+const ROLE = Object.fromEntries(ST.roles.map((r) => [r.id, r]));
+const PLACE = Object.fromEntries(ST.places.map((p) => [p.id, p]));
+const face = (o, cls = '') => o.img ? `<img class="face ${cls}" src="cast/${o.img}.jpg" alt="">` : `<span class="face ${cls}" aria-hidden="true">${esc(o.initials || '?')}</span>`;
+
+// ---------- State ----------
+let S;
+function fresh() {
+  return { v: 1, started: false, seats: { garrow: '', okafor: '', delgado: '', bell: '' }, hints: 1, ch: 1, t: 0, turn: 0,
+    have: { 'met:iris': 1, 'met:callum': 1 }, log: [], notes: '', said: {}, pending: {}, newEx: {}, place: 'workshop', tab: 'team', briefed: 0, dayOver: false };
+}
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { S = fresh(); } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode: play on without saving */ } }
+
+const humans = () => ST.roles.filter((r) => S.seats[r.id]);
+const isAI = (role) => !S.seats[role];
+const leadRole = () => { const h = humans(); return h.length ? h[S.turn % h.length] : null; };
+const chap = () => ST.chapters[S.ch - 1];
+const toMin = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+const dayLen = () => toMin(chap().end) - toMin(chap().start);
+const clock = () => { const m = toMin(chap().start) + S.t; return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+
+function has(tok) {
+  if (tok.startsWith('not:')) return !has(tok.slice(4));
+  if (tok.startsWith('ch>=')) return S.ch >= Number(tok.slice(4));
+  return !!S.have[tok];
+}
+const ok = (req) => (req || []).every(has);
+
+function grant(gives, sink) {
+  for (const g of gives || []) {
+    const [k, id] = [g.slice(0, g.indexOf(':')), g.slice(g.indexOf(':') + 1)];
+    if (k === 'clip') { sink.clips.push(id); continue; }
+    if (k === 'req') {
+      if (!S.pending[id] && !S.have['ex:req-' + id]) { S.pending[id] = { at: S.ch, ready: Math.max(ST.requests[id].ready, S.ch) }; sink.reqs.push(id); }
+      continue;
+    }
+    if (S.have[g]) continue;
+    S.have[g] = 1;
+    if (k === 'ex') { S.newEx[id] = 1; sink.ex.push(id); }
+    if (k === 'met') sink.met.push(id);
+  }
+}
+function log(who, text) { S.log.unshift({ ch: S.ch, t: clock(), who, text }); }
+
+// ---------- Turns ----------
+// The lead detective chooses the next move. Their own job, or any AI partner's job.
+function canDo(role) {
+  const l = leadRole();
+  return !l || l.id === role || isAI(role);
+}
+function whoLabel(role) {
+  const r = ROLE[role];
+  if (isAI(role)) return `${r.short} (AI partner)`;
+  return `${r.short} (${S.seats[role]})`;
+}
+function spend(min) {
+  S.t += min;
+  if (humans().length) S.turn++;
+  if (S.t >= dayLen()) { S.t = dayLen(); S.dayOver = true; }
+}
+
+// ---------- Rendering ----------
+function render() {
+  ['setup', 'brief', 'game'].forEach((id) => { $(id).hidden = true; });
+  if (!S.started) return renderSetup();
+  if (S.briefed < S.ch) return renderBrief();
+  $('game').hidden = false;
+  renderTop(); renderMap(); renderPlace(); renderPane();
+}
+
+function renderSetup() {
+  $('setup').hidden = false;
+  $('seats').innerHTML = ST.roles.map((r) => `<div class="seat"><div class="who">${face(r)}<div><b>${esc(r.name)}</b><br><span class="tag">${esc(r.verb)}</span></div></div><p>${esc(r.blurb)}</p>
+    <label class="mute" style="font-size:13px" for="seat-${r.id}">Player name (leave empty for an AI partner)</label><input id="seat-${r.id}" data-seat="${r.id}" maxlength="24" value="${esc(S.seats[r.id])}" placeholder="AI partner"></div>`).join('');
+  document.querySelectorAll('#hintopts .opt').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.h) === S.hints)));
+}
+
+function renderBrief() {
+  $('brief').hidden = false;
+  const c = chap();
+  if (c.soon) {
+    $('briefcard').innerHTML = `<div class="kicker">Chapter ${c.id}</div><h1>${esc(c.title)}</h1><p>This chapter is still being written. Your progress is saved: when the next chapter arrives, this page picks up exactly here, with everything your team has found and every request you have filed.</p>
+      <p class="mute">Requests still pending: ${Object.keys(S.pending).length}. Exhibits found: ${Object.keys(S.have).filter((k) => k.startsWith('ex:')).length}.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="ghost" id="b-review">Review the case so far</button><button class="ghost" id="b-restart">Start a new game</button></div>`;
+    $('b-review').onclick = () => { S.briefed = S.ch; S.reviewOnly = true; save(); render(); };
+    $('b-restart').onclick = restart;
+    return;
+  }
+  const first = c.id === 1;
+  $('briefcard').innerHTML = `<div class="kicker">Chapter ${c.id} · ${esc(c.day)}</div><h1>${esc(c.title)}</h1>
+    ${first ? `<video controls playsinline muted autoplay preload="auto" poster="clips/b1-island.jpg" src="clips/b1-island.mp4" aria-label="Saltmarrow Island"></video>` : ''}
+    ${c.intro.map((p) => `<p>${esc(p)}</p>`).join('')}
+    ${c.clip && !first ? `<video controls playsinline muted preload="none" poster="clips/${c.clip}.jpg" src="clips/${c.clip}.mp4"></video>` : ''}
+    <p class="mute">Your day runs from ${c.start} to ${c.end}. Every search, interview and request takes time. Leads you do not follow today stay open tomorrow.</p>
+    <button id="b-go">Start the day</button>`;
+  $('b-go').onclick = () => { S.briefed = S.ch; log('', `Chapter ${c.id}: ${c.title}. The day begins.`); save(); render(); };
+}
+
+function renderTop() {
+  const c = chap();
+  $('chap').textContent = `Chapter ${c.id}: ${c.title}`;
+  $('clock').textContent = `${c.day.split(',')[0]} ${clock()}`;
+  $('timebar').style.width = (100 * (1 - S.t / dayLen())) + '%';
+  const l = leadRole();
+  $('lead').innerHTML = l ? `${face(l, 'sm')}<span>Lead: ${esc(S.seats[l.id])} as ${esc(l.short)}</span>` : '<span class="mute">Solo with AI partners</span>';
+  $('endday').textContent = S.dayOver ? 'The day is over' : 'End the day';
+}
+
+function placeActs(pid) { return ST.actions.filter((a) => a.place === pid); }
+function openCount(pid) {
+  let n = placeActs(pid).filter((a) => !has('act:' + a.id) && ok(a.req)).length;
+  for (const [id, p] of Object.entries(ST.people)) if (p.where === pid && has('met:' + id) && S.ch >= p.ch) n += openQs(id).length ? 1 : 0;
+  return n;
+}
+function renderMap() {
+  const m = $('map');
+  m.querySelectorAll('.pin').forEach((e) => e.remove());
+  for (const p of ST.places) {
+    const b = document.createElement('button');
+    const locked = S.ch < p.ch, n = locked ? 0 : openCount(p.id);
+    b.className = 'pin' + (locked ? ' locked' : '') + (S.place === p.id ? ' on' : '') + (n ? '' : ' done');
+    b.style.left = (100 * p.x / 1536) + '%'; b.style.top = (100 * p.y / 1024) + '%';
+    b.innerHTML = `${esc(p.name)}<span class="n">${n}</span>`;
+    b.setAttribute('aria-label', p.name + (locked ? ' (not yet)' : n ? `, ${n} open leads` : ''));
+    b.onclick = () => { S.place = p.id; save(); renderMap(); renderPlace(); $('place').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    m.appendChild(b);
+  }
+  $('deskbtn').textContent = `Mainland desk: records, labs and video interviews${openCount('mainland') + openCount('video') ? ` (${openCount('mainland') + openCount('video')} open)` : ''}`;
+  $('deskbtn').onclick = () => { S.place = 'mainland'; save(); renderMap(); renderPlace(); };
+}
+
+function actButton(a) {
+  const done = has('act:' + a.id), r = ROLE[a.role];
+  const avail = !done && !S.dayOver && !S.reviewOnly;
+  const allowed = canDo(a.role);
+  let btn;
+  if (done) btn = '<span class="mute">Done</span>';
+  else if (!allowed) btn = `<span class="mute" style="font-size:13px">On ${esc(S.seats[a.role])}'s turn</span>`;
+  else btn = `<button class="small" data-act="${a.id}" ${avail ? '' : 'disabled'}>${isAI(a.role) && leadRole() ? 'Assign' : 'Go'}</button>`;
+  return `<div class="act ${done ? 'did' : ''}"><div class="l">${face(r, 'sm')}<div><div class="t">${esc(a.label)}</div><div class="m">${esc(whoLabel(a.role))} · ${a.cost} min</div></div></div>${btn}</div>`;
+}
+function renderPlace() {
+  const pid = S.place, el = $('place');
+  const isDesk = pid === 'mainland';
+  const p = isDesk ? { name: 'Mainland desk', blurb: 'Det. Marcus Bell, on the phone in Augusta. Records, labs, warrants, and interviews by video with anyone off the island.' } : PLACE[pid];
+  if (!isDesk && S.ch < p.ch) {
+    el.innerHTML = `<h2>${esc(p.name)}</h2><p>${esc(p.blurb)}</p><p class="say">${esc(ST.notYet[pid] || 'Not yet.')}</p>`;
+    return;
+  }
+  const acts = placeActs(pid).filter((a) => ok(a.req) || has('act:' + a.id));
+  const ppl = Object.entries(ST.people).filter(([id, q]) => (q.where === pid || (isDesk && q.where === 'video')) && has('met:' + id) && S.ch >= q.ch);
+  el.innerHTML = `<h2>${esc(p.name)}</h2><p class="mute">${esc(p.blurb)}</p>
+    ${ppl.length ? `<h4 style="margin-top:14px">${isDesk ? 'Video interviews' : 'People here'}</h4><div class="people">${ppl.map(([id, q]) => {
+      const n = openQs(id).length, allowed = canDo('garrow');
+      return `<div class="person">${face(q, 'sm')}<div><b>${esc(q.name)}</b><div class="m mute" style="font-size:13px">${esc(q.role)}</div></div>${allowed ? `<button class="small" data-talk="${id}" ${S.dayOver || S.reviewOnly ? 'disabled' : ''}>${n ? 'Question' : 'Talk again'}</button>` : `<span class="mute" style="font-size:13px">${esc(S.seats.garrow)}'s turn</span>`}</div>`;
+    }).join('')}</div>` : ''}
+    <h4 style="margin-top:14px">${acts.length ? 'Leads' : 'No leads here yet'}</h4><div class="acts">${acts.map(actButton).join('')}</div>`;
+  el.querySelectorAll('[data-act]').forEach((b) => { b.onclick = () => doAct(b.dataset.act); });
+  el.querySelectorAll('[data-talk]').forEach((b) => { b.onclick = () => talk(b.dataset.talk); });
+}
+
+// ---------- Sidebar ----------
+function renderPane() {
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
+  const p = $('pane');
+  if (S.tab === 'team') p.innerHTML = paneTeam();
+  if (S.tab === 'board') p.innerHTML = paneBoard();
+  if (S.tab === 'people') p.innerHTML = panePeople();
+  if (S.tab === 'log') p.innerHTML = '<div class="log">' + (S.log.map((l) => `<p><span class="tm">${esc(l.t)}</span>${l.who ? `<b>${esc(l.who)}:</b> ` : ''}${esc(l.text)}</p>`).join('') || '<p class="mute">Nothing yet.</p>') + '</div>';
+  if (S.tab === 'notes') { p.innerHTML = '<p class="mute">Shared team notes. Saved on this device.</p><textarea id="notes" aria-label="Team notes"></textarea>'; $('notes').value = S.notes; $('notes').oninput = (e) => { S.notes = e.target.value; save(); }; }
+  p.querySelectorAll('[data-hint]').forEach((b) => { b.onclick = () => { askPartner(b.dataset.hint); }; });
+  p.querySelectorAll('[data-goto]').forEach((b) => { b.onclick = () => { S.place = b.dataset.goto; save(); renderMap(); renderPlace(); }; });
+  if (S.tab === 'board') { S.newEx = {}; save(); }
+}
+
+// What a partner would do next in their own job.
+function nextMove(role) {
+  if (role === 'garrow') {
+    for (const [id, q] of Object.entries(ST.people)) if (has('met:' + id) && S.ch >= q.ch && openQs(id).length) return { text: `We have not finished with ${q.name}.`, place: q.where === 'video' ? 'mainland' : q.where };
+    return null;
+  }
+  const a = ST.actions.find((x) => x.role === role && !has('act:' + x.id) && ok(x.req) && (x.place === 'mainland' || S.ch >= (PLACE[x.place] || { ch: 1 }).ch));
+  return a ? { text: `I could ${a.label.charAt(0).toLowerCase() + a.label.slice(1)}.`, place: a.place } : null;
+}
+// The partner's best observation they have not shared yet. Hints never name an answer.
+function nextHint(role) {
+  return ST.hints.find((h) => h.by === role && h.level <= S.hints && !S.said[h.id] && ok(h.req));
+}
+function paneTeam() {
+  const ais = ST.roles.filter((r) => isAI(r.id));
+  let html = '<div class="team">';
+  for (const r of ST.roles) {
+    const ai = isAI(r.id), mv = nextMove(r.id), h = nextHint(r.id), last = (S.lastSaid || {})[r.id];
+    html += `<div class="det"><div class="h">${face(r, 'sm')}<div><div class="nm">${esc(r.name)}</div><span class="tag ${ai ? 'ai' : 'you'}">${ai ? 'AI partner' : esc(S.seats[r.id])}</span> <span class="tag">${esc(r.verb)}</span></div></div>`;
+    if (ai) {
+      if (last) html += `<div class="say"><b>${esc(r.short)}:</b> ${esc(last)}</div>`;
+      if (mv) html += `<div class="say"><b>${esc(r.short)}:</b> ${esc(mv.text)} <button class="ghost small" data-goto="${mv.place}">Show me</button></div>`;
+      if (h) html += `<div style="margin-top:8px"><button class="ghost small" data-hint="${r.id}">Ask ${esc(r.short)} what they make of it</button></div>`;
+    }
+    html += '</div>';
+  }
+  if (!ais.length) {
+    const h = ST.hints.find((x) => x.level <= S.hints && !S.said[x.id] && ok(x.req));
+    if (h) html += `<button class="ghost" data-hint="any">Read back over the notebook (a hint)</button>`;
+  }
+  const pend = Object.entries(S.pending);
+  if (pend.length) html += '<h4 style="margin-top:8px">Requests pending</h4>' + pend.map(([id, p]) => `<div class="req"><span>${esc(ST.requests[id].title)}</span><span class="mute">${esc(ST.chapters[p.ready - 1].title.split(' ')[0])}</span></div>`).join('');
+  return html + '</div>';
+}
+function askPartner(role) {
+  let h;
+  if (role === 'any') { h = ST.hints.find((x) => x.level <= S.hints && !S.said[x.id] && ok(x.req)); role = h && h.by; }
+  else h = nextHint(role);
+  if (!h) return;
+  S.said[h.id] = 1;
+  S.lastSaid = S.lastSaid || {}; S.lastSaid[isAI(h.by) ? h.by : role] = h.say;
+  grant(h.gives, { ex: [], met: [], reqs: [], clips: [] });
+  log(ROLE[h.by].short, h.say);
+  save(); render();
+}
+
+function paneBoard() {
+  const found = Object.keys(S.have).filter((k) => k.startsWith('ex:')).map((k) => k.slice(3)).filter((id) => ST.exhibits[id]);
+  if (!found.length) return '<p class="mute">No exhibits yet. Pick a place on the map and get to work.</p>';
+  found.sort((a, b) => ST.exhibits[a].no - ST.exhibits[b].no || a.localeCompare(b));
+  const max = Math.max(...found.map((id) => ST.exhibits[id].no));
+  let html = `<p class="mute">${found.length} exhibits on the board. The numbers follow the case file; a gap means something your team has not found yet.</p>`;
+  let n = 1;
+  for (const id of found) {
+    const e = ST.exhibits[id];
+    for (; n < e.no; n++) html += `<div class="gap">Exhibit ${n}: not found</div>`;
+    n = e.no + 1;
+    html += `<div class="ex ${S.newEx[id] ? 'new' : ''}"><div class="no">Exhibit ${e.no}</div><h4>${esc(e.title)}</h4>${md(e.body)}${e.clip ? `<video controls playsinline preload="none" poster="clips/${e.clip}.jpg" src="clips/${e.clip}.mp4"></video>` : ''}</div>`;
+  }
+  return html + `<p class="mute" style="font-size:13px">Highest exhibit number so far: ${max}.</p>`;
+}
+function panePeople() {
+  const ids = Object.keys(ST.people).filter((id) => has('met:' + id) || (S.heard || {})[id]);
+  return ids.map((id) => {
+    const p = ST.people[id], tr = (S.heard || {})[id] || [];
+    return `<div class="det" style="margin-bottom:10px"><div class="h">${face(p, 'sm')}<div><div class="nm">${esc(p.name)}</div><div class="mute" style="font-size:13px">${esc(p.role)}</div></div></div>
+      ${tr.length ? tr.map((x) => `<div class="qa" style="margin-top:10px"><div class="q">${esc(x.q)}</div><div class="a" style="font-size:15px">${esc(x.a)}</div></div>`).join('') : '<p class="mute" style="margin-top:8px">Not questioned yet.</p>'}</div>`;
+  }).join('') || '<p class="mute">Nobody yet.</p>';
+}
+
+// ---------- Actions ----------
+function doAct(id) {
+  const a = ST.actions.find((x) => x.id === id);
+  if (!a || has('act:' + id) || !ok(a.req) || S.dayOver || !canDo(a.role)) return;
+  S.have['act:' + id] = 1;
+  const got = { ex: [], met: [], reqs: [], clips: [] };
+  grant(a.gives, got);
+  log(ROLE[a.role].short, a.text);
+  spend(a.cost);
+  save();
+  showResult(ROLE[a.role], a.label, a.text, got);
+  render();
+}
+function showResult(r, label, text, got) {
+  const exs = got.ex.filter((id) => ST.exhibits[id]);
+  const clip = exs.map((id) => ST.exhibits[id].clip).find(Boolean) || got.clips[0];
+  dlg(`<div class="hd">${face(r)}<div><div class="kicker">${esc(whoLabel(r.id))}</div><h2>${esc(label)}</h2><p>${esc(text)}</p></div></div>
+    <div class="bd">${exs.length ? exs.map((id) => { const e = ST.exhibits[id]; return `<div class="ex new"><div class="no">New exhibit · ${e.no}</div><h4>${esc(e.title)}</h4>${md(e.body)}</div>`; }).join('') : ''}
+    ${clip ? `<video controls playsinline autoplay muted preload="auto" style="width:100%;border-radius:6px;aspect-ratio:16/9;background:#000" poster="clips/${clip}.jpg" src="clips/${clip}.mp4"></video>` : ''}
+    ${got.met.length ? `<p>${got.met.map((m) => `<span class="chip">Can now question: ${esc(ST.people[m].name)}</span>`).join('')}</p>` : ''}
+    ${got.reqs.length ? `<p>${got.reqs.map((q) => `<span class="chip">Request filed: ${esc(ST.requests[q].title)} (results ${esc(ST.chapters[S.pending[q].ready - 1].title)})</span>`).join('')}</p>` : ''}
+    ${!exs.length && !got.met.length && !got.reqs.length && !clip ? '<p class="mute">Nothing new turns up.</p>' : ''}</div>
+    <div class="ft"><button id="dok">${S.dayOver ? 'The day is over' : 'Back to work'}</button></div>`);
+  $('dok').onclick = () => { closeDlg(); if (S.dayOver) endDay(); };
+}
+
+// ---------- Interviews ----------
+function openQs(pid) { const p = ST.people[pid]; return p.questions.filter((q) => !has(`q:${pid}.${q.id}`) && ok(q.req)); }
+function heard(pid, q, a) { S.heard = S.heard || {}; (S.heard[pid] = S.heard[pid] || []).push({ q, a }); }
+let talking = null;
+function talk(pid) {
+  if (S.dayOver || !canDo('garrow')) return;
+  talking = { pid, asked: 0, got: { ex: [], met: [], reqs: [], clips: [] }, lines: [] };
+  drawTalk();
+}
+function drawTalk() {
+  const { pid } = talking, p = ST.people[pid];
+  const qs = openQs(pid);
+  const left = dayLen() - S.t - talking.asked * 5;
+  const evid = Object.keys(S.have).filter((k) => k.startsWith('ex:')).map((k) => k.slice(3)).filter((id) => ST.exhibits[id] && !talking.shown?.[id]);
+  dlg(`<div class="hd">${face(p, 'lg')}<div><div class="kicker">${p.where === 'video' ? 'Video interview' : 'Interview'} · ${esc(whoLabel('garrow'))} asks</div><h2>${esc(p.name)}</h2><p class="mute">${esc(p.role)}</p><p>${esc(p.setting)}</p></div></div>
+    <div class="bd" id="tbd">${talking.lines.map((l, i) => `<div class="qa"><div class="q">${esc(l.q)}</div><div class="a">${esc(l.a)}</div>${l.clip ? `<video controls playsinline muted ${i === talking.lines.length - 1 && l.fresh ? 'autoplay' : 'preload="none"'} poster="clips/${l.clip}.jpg" src="clips/${l.clip}.mp4"></video>` : ''}</div>`).join('')}
+     ${left <= 0 ? '<p class="mute">The day has run out.</p>' : ''}
+     <div class="qs">${left > 0 ? qs.map((q) => `<button data-q="${q.id}">${esc(q.q)}</button>`).join('') : ''}</div>
+     ${!qs.length && left > 0 ? '<p class="mute" style="margin-top:8px">Nothing more to ask for now. New evidence may give you more.</p>' : ''}
+     ${left > 0 && evid.length ? `<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Show ${esc(p.name.split(' ')[0])} a piece of evidence</summary><div class="qs">${evid.map((id) => `<button data-show="${id}">Exhibit ${ST.exhibits[id].no}: ${esc(ST.exhibits[id].title)}</button>`).join('')}</div></details>` : ''}
+    </div>
+    <div class="ft"><span class="mute" style="margin-right:auto;align-self:center">Each question takes 5 minutes.</span><button id="dend">End the interview</button></div>`);
+  document.querySelectorAll('#dlgbody [data-q]').forEach((b) => { b.onclick = () => ask(b.dataset.q); });
+  document.querySelectorAll('#dlgbody [data-show]').forEach((b) => { b.onclick = () => showEv(b.dataset.show); });
+  $('dend').onclick = endTalk;
+  const qa = document.querySelectorAll('#tbd .qa'); if (qa.length) $('tbd').scrollTop = qa[qa.length - 1].offsetTop - 8;
+}
+function ask(qid) {
+  const { pid } = talking, q = ST.people[pid].questions.find((x) => x.id === qid);
+  S.have[`q:${pid}.${qid}`] = 1;
+  const before = talking.got.clips.length;
+  grant(q.gives, talking.got);
+  talking.asked++;
+  talking.lines.forEach((l) => { l.fresh = false; });
+  talking.lines.push({ q: q.q, a: q.a, clip: talking.got.clips[before], fresh: true });
+  heard(pid, q.q, q.a);
+  save(); drawTalk();
+}
+function showEv(exId) {
+  const { pid } = talking, p = ST.people[pid], r = (p.show || {})[exId];
+  talking.shown = talking.shown || {}; talking.shown[exId] = 1;
+  const qtxt = `(Shows Exhibit ${ST.exhibits[exId].no}: ${ST.exhibits[exId].title})`;
+  const a = r ? r.a : p.dflt;
+  if (r) grant(r.gives, talking.got);
+  talking.asked++;
+  talking.lines.push({ q: qtxt, a });
+  heard(pid, qtxt, a);
+  save(); drawTalk();
+}
+function endTalk() {
+  const { pid, asked, got } = talking, p = ST.people[pid];
+  talking = null;
+  closeDlg();
+  if (asked) {
+    log(ROLE.garrow.short, `Questioned ${p.name} (${asked} question${asked > 1 ? 's' : ''}).`);
+    spend(5 + asked * 5);
+    if (got.met.length || got.reqs.length) toast([...got.met.map((m) => 'Can now question ' + ST.people[m].name), ...got.reqs.map((q) => 'Request filed: ' + ST.requests[q].title)].join(' · '));
+  }
+  save(); render();
+  if (S.dayOver) endDay();
+}
+
+// ---------- Day's end ----------
+function endDay() {
+  const c = chap();
+  const all = Object.entries(ST.exhibits).filter(([, e]) => e.ch === c.id).map(([id]) => id);
+  const got = all.filter((id) => has('ex:' + id)).length;
+  const asked = Object.keys(S.have).filter((k) => k.startsWith('q:')).length;
+  dlg(`<div class="hd"><div><div class="kicker">End of chapter ${c.id}</div><h2>${esc(c.title)}: the day is done</h2></div></div>
+    <div class="bd"><p>Your team found <b>${got} of ${all.length}</b> exhibits that this day had to offer, and asked <b>${asked}</b> questions in all.</p>
+    ${got < all.length ? '<p class="mute">What you missed is still out there, and those leads stay open tomorrow. But tomorrow brings its own work.</p>' : '<p>Nothing on this day got past you.</p>'}
+    ${Object.keys(S.pending).length ? `<p>Requests in the pipeline: ${Object.keys(S.pending).length}. Results arrive on their day.</p>` : ''}</div>
+    <div class="ft">${S.dayOver ? '' : '<button class="ghost" id="dstay">Keep working</button>'}<button id="dnext">Go on to chapter ${c.id + 1}</button></div>`);
+  if ($('dstay')) $('dstay').onclick = closeDlg;
+  $('dnext').onclick = () => { closeDlg(); nextChapter(); };
+}
+function nextChapter() {
+  log('', `End of chapter ${S.ch}.`);
+  S.ch = Math.min(S.ch + 1, ST.chapters.length); S.t = 0; S.dayOver = false; S.turn = 0; S.reviewOnly = false;
+  // Requests whose day has come arrive at the start of the chapter.
+  for (const [id, p] of Object.entries(S.pending)) if (p.ready <= S.ch && ST.requests[id].gives) { grant(ST.requests[id].gives, { ex: [], met: [], reqs: [], clips: [] }); delete S.pending[id]; }
+  save(); render();
+}
+
+// ---------- Dialog, toast, menu ----------
+function dlg(html) { $('dlgbody').innerHTML = html; const d = $('dlg'); if (!d.open) d.showModal(); }
+function closeDlg() { const d = $('dlg'); d.querySelectorAll('video').forEach((v) => v.pause()); if (d.open) d.close(); }
+$('dlg').addEventListener('cancel', (e) => { if (talking) { e.preventDefault(); endTalk(); } });
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 4200); }
+function restart() { if (!confirm('Start a new game? Everything your team has found will be lost.')) return; S = fresh(); save(); render(); }
+function howto() {
+  dlg(`<div class="hd"><div><div class="kicker">How to play</div><h2>Working the case</h2></div></div><div class="bd">
+    <p><b>Your team is the police.</b> Four detectives, four jobs: Garrow questions people, Okafor searches, Delgado examines evidence, Bell works records and video interviews from the mainland. Players take seats; AI partners fill the rest.</p>
+    <p><b>Turns.</b> With two or more players, the lead passes after every move. The lead can do their own job, or assign a job to any AI partner. Another player's job waits for their turn: talk it over.</p>
+    <p><b>Time.</b> Every move costs minutes of the day. When the day runs out, the chapter ends. Leads you never followed stay open later, if they still exist.</p>
+    <p><b>Evidence.</b> Exhibits keep the case file's numbers. A gap on the board means something your team has not found. In interviews, show witnesses evidence: some will tell you more.</p>
+    <p><b>Requests.</b> Labs and records take days. File them early; results arrive on their day.</p>
+    <p><b>Partners.</b> Each AI partner suggests their next move, and when they have a thought about the evidence, you can ask for it. They only know what your team has found.</p>
+    <p><b>Saving.</b> Progress saves on this device automatically.</p></div><div class="ft"><button id="dok">Got it</button></div>`);
+  $('dok').onclick = closeDlg;
+}
+function menu() {
+  dlg(`<div class="hd"><div><h2>Menu</h2></div></div><div class="bd"><div class="qs">
+    <button id="m-how">How to play</button><button id="m-seats">Change who is playing</button><button id="m-restart">Start a new game</button></div></div><div class="ft"><button id="dok">Close</button></div>`);
+  $('m-how').onclick = howto; $('dok').onclick = closeDlg;
+  $('m-restart').onclick = () => { closeDlg(); restart(); };
+  $('m-seats').onclick = () => { closeDlg(); S.started = false; save(); render(); };
+}
+
+// ---------- Wiring ----------
+document.querySelectorAll('#hintopts .opt').forEach((b) => { b.onclick = () => { S.hints = Number(b.dataset.h); document.querySelectorAll('#hintopts .opt').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); }; });
+$('start').onclick = () => {
+  document.querySelectorAll('[data-seat]').forEach((i) => { S.seats[i.dataset.seat] = i.value.trim(); });
+  S.started = true; S.turn = 0; save(); render();
+};
+$('howto').onclick = howto;
+$('menu').onclick = menu;
+$('endday').onclick = endDay;
+document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { S.tab = b.dataset.tab; save(); renderPane(); }; });
+load();
+render();
+if (S.started && S.dayOver && !S.reviewOnly) endDay();
+</script>
+</body>
+</html>
