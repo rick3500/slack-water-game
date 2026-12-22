@@ -197,6 +197,7 @@ dialog::backdrop{background:#030809cc}
 //   ex:ID     an exhibit has been found          fact:ID   something has been learned
 //   met:ID    a person can be interviewed         act:ID    an action has been done
 //   ch>=N     the chapter has reached N           not:TOKEN the token is absent
+//   any:A|B   at least one of the tokens holds    q:PERSON.QID  that question has been asked
 //   req:ID    (gives only) file a request whose result arrives later (see REQUESTS)
 //   clip:ID   (gives only) play an evidence clip
 window.STORY = {
@@ -210,7 +211,11 @@ window.STORY = {
         'Your car crossed the bar at 07:41. At 08:05 the sea closed it behind you. Until it opens again this afternoon, nobody comes and nobody goes: just your team, the dead man, his nephew and his housekeeper.',
         'The mainland is a phone call away. Everything else, you will have to find.' ],
       clip: 'b6-cut-off' },
-    { id: 2, title: 'Wednesday afternoon', day: 'Wednesday, December 4', start: '13:00', end: '18:00', soon: true },
+    { id: 2, title: 'Wednesday afternoon', day: 'Wednesday, December 4', start: '13:00', end: '18:00',
+      intro: [
+        'The scene has given up what it can for now. The medical examiner has her temperatures, and the bench is bagged and labeled.',
+        'The bar is still under water, but it opens again in the middle of the afternoon. Until then the grounds are yours: the drive, the Garden Cottage, the shore path to the boathouse.',
+        'On the mainland, Bell can now get local officers to anyone the team wants to see. People who were not on the island last night are about to be asked where they were instead.' ] },
     { id: 3, title: 'Thursday', day: 'Thursday, December 5', start: '09:00', end: '17:00', soon: true },
     { id: 4, title: 'Friday and Saturday', day: 'Friday, December 6', start: '09:00', end: '19:00', soon: true },
     { id: 5, title: 'The charge', day: 'Monday, December 9', start: '09:00', end: '12:00', soon: true },
@@ -248,8 +253,8 @@ window.STORY = {
 
   // What a place says when the team arrives before its chapter.
   notYet: {
-    cottage: 'Garrow: "The scene comes first. We will get to the grounds when the bar opens."',
-    boathouse: 'Garrow: "The scene comes first. We will get to the grounds when the bar opens."',
+    cottage: 'Garrow: "The scene comes first. We will get to the grounds this afternoon."',
+    boathouse: 'Garrow: "The scene comes first. We will get to the grounds this afternoon."',
     chapel: 'Garrow: "Nothing points us up the headland yet."',
     bar: 'Bell: "The town\'s camera logs are a request away, but nobody has given us a reason to ask."',
   },
@@ -287,12 +292,29 @@ window.STORY = {
     'ex4': { no: 4, title: 'Ambrose Thane\'s desk diary', ch: 1, body: [
       'Found in the study.',
       '```\nTue 3    M.K. 5:30.  Callum here.\n         Tell I.P.: the boathouse. Gone by Wed or I ring the police.\n\nWed 4    Hollis 10:00. Cl. 7 out. Bring P3 file.\n```' ] },
+    'ex5-cloth': { no: 5, title: 'Callum Thane\'s car: the cloth', ch: 2, body: [
+      'The car, in the front drive, was locked. Callum unlocked it from his phone.',
+      '**Under the front passenger seat:** one yellow microfiber cloth, of the same kind as those on the workshop shelf, heavily stained with blood.',
+      'Bagged for the lab.' ] },
+    'ex5-rennard': { no: 5, title: 'Callum Thane\'s car: the Rennard', ch: 2, body: [
+      '**In the spare-tire well, reached through the tailgate:** the Rennard pocket chronometer (London, 1802), which Iris identified as belonging in the locked display case in the study.' ] },
+    'ex6': { no: 6, title: 'Boathouse search', ch: 2, clip: 's2-boathouse', body: [
+      'A sleeping bag, a camp stove, food containers from the Saltmarrow kitchen, thirty-one cigarette ends (all one brand).',
+      'A sea kayak that does not belong to the house.',
+      'A man: **Daniel ("Danny") Penhallow, 27**, Iris Penhallow\'s son, wanted on a warrant for violating his parole after a conviction at nineteen for aggravated burglary.',
+      'Danny\'s jacket: a bloodstain on the right cuff. His left palm is bandaged over a healing cut. The jacket is bagged for the lab.' ] },
   },
 
   // Interviews. Questions open as the team learns things; "show" handles evidence put to a witness.
   people: {
     iris: { name: 'Iris Penhallow', img: 'iris', role: 'Housekeeper, 22 years. Found the body.', ch: 1, where: 'house',
       setting: 'Iris Penhallow sits at the kitchen table in her coat, a cup of tea going cold in front of her.',
+      // Later stages override where, setting and role once their conditions hold (the last match wins).
+      stages: [
+        { req: ['ch>=2'], where: 'cottage', setting: 'Iris has gone home to the Garden Cottage. She lets you in and does not sit down.' },
+        { req: ['fact:danny'], where: 'cottage', role: 'Housekeeper, 22 years. Mother of Danny Penhallow.',
+          setting: 'Iris in her armchair at the cottage, her hands in her lap. She knows where you have been.' },
+      ],
       dflt: '"I don\'t know anything about that, I\'m sure."',
       questions: [
         { id: 'morning', q: 'Take us through this morning.', gives: ['fact:clock-stopped', 'clip:b5-what-iris-found'],
@@ -309,18 +331,28 @@ window.STORY = {
           a: '"The most precise man anyone on this coast ever met. Thirty-one years he wound that clock in the hall at nine o\'clock every night, exactly, and wrote it in his ledger. He kept the workshop at sixty-four degrees because warmth thins the oils in the old movements. And no cotton near his bench, ever. Lint."' },
         { id: 'heat', q: 'You said the workshop was warm. Did he ever change the heating?', req: ['q:iris.morning'], gives: ['fact:gloves-iris'],
           a: '"Forty years he kept it at sixty-four. He\'d have had my head for touching that dial. He was the same about cotton: rubber gloves for me, those blue ones for him, and he scolded that museum woman every single time she forgot. Mr. Fisk too, back when he used to visit; those appraisers all carry the white ones."' },
-        { id: 'island', q: 'Who else was on the island last night?', req: ['q:iris.evening'], gives: ['fact:iris-only'],
+        { id: 'island', q: 'Who else was on the island last night?', req: ['q:iris.evening', 'not:fact:danny'], gives: ['fact:iris-only'],
           a: '"Just Mr. Callum up at the house, and me in the cottage. Dr. Kell and Mr. Fisk had gone."' },
+        { id: 'danny', q: 'We found Danny in the boathouse.', req: ['fact:danny'], gives: ['fact:iris-admits'],
+          a: '"Danny is my son. Yes, I lied, and I\'d do it again. Mr. Thane rang me Tuesday afternoon and told me Danny had to be gone by Wednesday."' },
+        { id: 'really', q: 'Where were you really, after the dishes?', req: ['q:iris.danny'], gives: ['fact:iris-boathouse'],
+          a: '"I went down to the boathouse after the dishes. I was there from about a quarter past seven until twenty to eight, and home by a quarter to eight. I never went near the workshop. I was going to beg Mr. Thane in the morning. I\'d begged him for things before, and he usually came round."' },
       ],
       show: {
         'ex1-weapon': { gives: ['fact:prints-explained'], a: '"The weight? I polished the brass on those weights on Monday. He asked me to; it\'s on the rota in the kitchen. Of course my prints are on it."' },
         'ex4': { gives: ['fact:boathouse-lead'], a: '(She looks at the page for a long moment.) "Nobody has used the boathouse since he stopped sailing. I couldn\'t tell you what he meant by it."' },
         'ex3': { a: '"He never missed it. Not once. Nine o\'clock, every night."' },
         'ex1-room': { a: '"Sixty-four. You see his label. Forty years."' },
+        'ex5-rennard': { a: '"That\'s the Rennard. It lives in the locked case in the study. Mr. Thane would never have let it out of the house."' },
+        'ex6': { a: '(She closes her eyes.) "Is he all right? Just tell me that."' },
       } },
 
     callum: { name: 'Callum Thane', img: 'callum', role: 'Nephew and only living relative. Stayed the night.', ch: 1, where: 'house',
       setting: 'Callum Thane, 34, in yesterday\'s clothes, in the morning room. He looks as if he has not slept, though he says he did.',
+      stages: [
+        { req: ['fact:callum-arrested'], role: 'Nephew. Under arrest on suspicion of murder.',
+          setting: 'Callum Thane in the morning room again, under arrest, his attorney beside him.' },
+      ],
       dflt: '"I don\'t know what you want me to say about that."',
       questions: [
         { id: 'arrived', q: 'When did you arrive, and why?', gives: ['fact:will'],
@@ -335,10 +367,20 @@ window.STORY = {
           a: '"At a quarter to nine I got a text from him telling me not to disturb him. Which is strange, honestly; he never texts me. He rings. I assumed he was too angry to talk. I left him alone."' },
         { id: 'room', q: 'Where is your room?', gives: ['fact:east-room'],
           a: '"The guest room on the east side. Over the corridor to the workshop, if that\'s what you\'re asking."' },
+        { id: 'car', q: 'Will you open your car for us?', req: ['ch>=2', 'any:fact:cars|fact:car-unlocked', 'not:fact:callum-arrested'], gives: ['fact:car-consent'],
+          a: '(He takes out his phone and taps it. Out on the drive, the car\'s locks clunk open.) "Go ahead."' },
+        { id: 'rennard', q: 'Tell us about the Rennard.', req: ['fact:callum-arrested'], gives: ['fact:callum-theft'],
+          a: '"All right. I took the Rennard. At about eleven I went down to the study, opened the case, took it, went out to the car, put it in the spare-tire well and locked the car. I never lock it. I did that night. I owe money to people who don\'t wait, and that watch would have covered most of it."' },
+        { id: 'cloth', q: 'And the cloth under your seat?', req: ['fact:callum-arrested'], gives: ['fact:callum-denies'],
+          a: '"I didn\'t kill him. I never went near the workshop. I have never seen that cloth in my life."' },
+        { id: 'study', q: 'While you were in the study, did you see anything?', req: ['q:callum.rennard'], gives: ['fact:jetty-smoker'],
+          a: '"When I was in the study I saw someone down on the boathouse jetty, a cigarette glowing in the dark. I didn\'t say so this morning because I\'d have had to explain what I was doing in the study at eleven at night."' },
       ],
       show: {
         'ex4': { a: '"\'Callum here.\' That\'s me, then. One line." (He reads the rest and shrugs.) "Hollis was his lawyer. I don\'t know what \'Cl. 7\' is."' },
         'ex1-weapon': { a: '"I never went near the workshop."' },
+        'ex5-cloth': { a: '(He stares at it.) "I want my lawyer."' },
+        'ex5-rennard': { a: '(A long silence.) "I want my lawyer."' },
       } },
 
     kell: { name: 'Dr. Miriam Kell', img: 'kell', role: 'Director, Pellmouth Maritime Museum. Dined at Saltmarrow.', ch: 1, where: 'video',
@@ -358,6 +400,39 @@ window.STORY = {
         'ex1-bench': { a: '"\'Not to go back\'?" (She frowns at the card.) "He didn\'t say anything to me about that. He didn\'t mention any problem with it."' },
         'ex4': { a: '"M.K. at half past five. That was me. The rest I couldn\'t tell you."' },
       } },
+
+    danny: { name: 'Danny Penhallow', img: 'danny', role: 'Iris Penhallow\'s son, 27. Wanted on a parole warrant.', ch: 2, where: 'boathouse',
+      setting: 'Danny Penhallow sits on an upturned crate in the boathouse, his bandaged left hand in his lap. An officer stands by the door.',
+      dflt: '"Don\'t know. I was in here."',
+      questions: [
+        { id: 'here', q: 'How long have you been here?', gives: ['fact:danny-deadline'],
+          a: '"I\'ve been in the boathouse nine days. Mum\'s been bringing me food. The old man found me Tuesday afternoon. He said I had till Wednesday and then he was calling the cops."' },
+        { id: 'tuesday', q: 'Tell us about Tuesday night.', gives: ['fact:iris-boathouse'],
+          a: '"Tuesday night Mum came down with supper and her lantern, a bit after seven, quarter past maybe. She stayed till twenty to eight, crying, going on about what we were going to do. I was at the window smoking most of that time; she hates it inside."' },
+        { id: 'window', q: 'What could you see from that window?', req: ['q:danny.tuesday'], gives: ['fact:red-light', 'clip:s2-danny-red-light'],
+          a: '"There was somebody up at the chapel ruin. A red light, like a flashlight with red glass in it. It came up the headland just before Mum got to me, and it stayed up by the graves. Around twenty past I saw a lighter flare up there, somebody lighting a cigarette. The red light went off down the headland about half past."' },
+        { id: 'house', q: 'Did you go up to the house that night?', gives: ['fact:danny-jetty'],
+          a: '"I didn\'t go near the house that night. Around eleven I went out on the jetty for a smoke."' },
+        { id: 'hand', q: 'What happened to your hand? And your sleeve?', gives: ['fact:danny-cut'],
+          a: '"The cut\'s from gutting a mackerel on Sunday. The blood on my sleeve is mine."' },
+      ],
+      show: {
+        'ex4': { a: '"\'Gone by Wed or I ring the police.\' Yeah. That\'s what he told me."' },
+        'ex1-weapon': { a: '"I didn\'t go near the house that night."' },
+      } },
+
+    fisk: { name: 'Leonard Fisk', img: 'fisk', role: 'Ambrose\'s partner until 1979. Faces a Guild hearing in January.', ch: 2, where: 'video',
+      setting: 'By video from his home in Brunswick, a Brunswick officer holding the tablet. Fisk, 69, in a cardigan, arms folded.',
+      dflt: '"That\'s all I have to say."',
+      questions: [
+        { id: 'why', q: 'Why did you go to Saltmarrow last night?', gives: ['fact:fisk-motive'],
+          a: '"I went to ask him not to testify against me in January. He refused. We said things to each other that I regret."' },
+        { id: 'left', q: 'When did you leave, and where did you go?', gives: ['fact:fisk-claim'],
+          a: '"I left at ten past seven and drove straight home. That\'s all I have to say."' },
+        { id: 'threat', q: '"Then God help you, Ambrose." What did you mean by that?', req: ['fact:fisk-threat'],
+          a: '"We said things to each other that I regret." (He looks away from the screen.) "That\'s all I have to say."' },
+      ],
+      show: {} },
   },
 
   // Actions at places, by role. cost is in minutes of the team's day.
@@ -381,6 +456,17 @@ window.STORY = {
     // Drive
     { id: 'cars', place: 'drive', role: 'okafor', label: 'Look over the parked cars', cost: 10, gives: ['fact:cars'],
       text: 'Okafor walks the drive and looks through the windows. Callum\'s car is locked. Nothing on the seats.' },
+    // Chapter 2: the grounds
+    { id: 'search-car', place: 'drive', role: 'okafor', label: 'Search Callum\'s car', cost: 30, req: ['fact:car-consent'], gives: ['ex:ex5-cloth', 'ex:ex5-rennard'],
+      text: 'Okafor goes through the car front to back: the seats, the footwells, then the tailgate and the spare-tire well.' },
+    { id: 'arrest', place: 'house', role: 'garrow', label: 'Arrest Callum Thane', cost: 20, req: ['ex:ex5-cloth'], gives: ['fact:callum-arrested'],
+      text: 'Garrow arrests Callum Thane on suspicion of murder. He asks for his attorney, who crosses the bar as soon as it opens.' },
+    { id: 'cloth-lab', place: 'drive', role: 'delgado', label: 'Send the cloth to the lab', cost: 15, req: ['ex:ex5-cloth'], gives: ['req:cloth'],
+      text: 'Delgado photographs the cloth in place, bags it, and books it in for blood, DNA and trace.' },
+    { id: 'boathouse', place: 'boathouse', role: 'okafor', label: 'Search the boathouse', cost: 35, req: ['any:ex:ex4|fact:boathouse-lead|fact:jetty-smoker'], gives: ['ex:ex6', 'met:danny', 'fact:danny'],
+      text: 'Garrow and Okafor walk the shore path. The boathouse door is not locked. Inside, somebody has been living.' },
+    { id: 'jacket-lab', place: 'boathouse', role: 'delgado', label: 'Send Danny\'s jacket to the lab', cost: 15, req: ['ex:ex6'], gives: ['req:jacket'],
+      text: 'Delgado bags the jacket and swabs the stain on the cuff.' },
     // Records (Bell), not tied to a place
     { id: 'video-kell', place: 'mainland', role: 'bell', label: 'Set up a video interview with Dr. Kell', cost: 15, req: ['fact:kell'], gives: ['met:kell'],
       text: 'Bell reaches Dr. Kell at the Pellmouth Maritime Museum. She can talk at eleven.' },
@@ -394,6 +480,8 @@ window.STORY = {
       text: 'Bell leaves word with Hollis\'s office. He will give a statement and the will.' },
     { id: 'thermo', place: 'mainland', role: 'bell', label: 'Request the thermostat\'s event log', cost: 15, req: ['ex:ex1-room'], gives: ['req:thermostat'],
       text: 'Bell finds the thermostat\'s maker from the model number Delgado read off the panel, and asks for the device history.' },
+    { id: 'fisk-visit', place: 'mainland', role: 'bell', label: 'Have Brunswick police call on Leonard Fisk', cost: 15, req: ['ch>=2', 'fact:fisk'], gives: ['met:fisk'],
+      text: 'Bell calls Brunswick police. An officer will sit with Fisk at his home at two and put Garrow on video.' },
     { id: 'kell-emails', place: 'mainland', role: 'bell', label: 'Ask the museum for Dr. Kell\'s emails from last night', cost: 15, req: ['fact:kell-emails'], gives: ['req:emails'],
       text: 'Bell asks the museum\'s deputy director, Owen Price, for the emails Dr. Kell says she sent from the drive.' },
   ],
@@ -407,6 +495,8 @@ window.STORY = {
     hollis: { title: 'Statement of Gerald Hollis and the will', ready: 4 },
     thermostat: { title: 'Workshop thermostat event log', ready: 4 },
     emails: { title: 'Dr. Kell\'s emails, via Owen Price', ready: 4 },
+    cloth: { title: 'Lab: the cloth from Callum\'s car', ready: 4 },
+    jacket: { title: 'Lab: the stain on Danny\'s cuff', ready: 4 },
   },
 
   // Partner hints. "say" is in the partner's voice. Level 1 = nudges, 2 = pointers.
@@ -436,6 +526,27 @@ window.STORY = {
       say: 'She says she sat in the drive answering emails. Emails leave a record. Worth asking for them.' },
     { id: 'h-will', by: 'bell', level: 1, req: ['fact:will', 'ex:ex4'],
       say: 'Callum thinks the will was about him. The diary says "Cl. 7 out." Which clause is seven? The attorney will know.' },
+    // Chapter 2
+    { id: 'h-consent', by: 'okafor', level: 2, req: ['ch>=2', 'any:fact:cars|fact:car-unlocked', 'not:fact:car-consent'],
+      say: 'That car is locked and it is his. He can open it from his phone. Has anyone asked him to?' },
+    { id: 'h-cloth', by: 'delgado', level: 1, req: ['ex:ex5-cloth'],
+      say: 'Same yellow cloth as the stack above the bench. How did it get from the workshop to the car?' },
+    { id: 'h-cloth2', by: 'okafor', level: 2, req: ['ex:ex5-cloth', 'fact:car-unlocked'],
+      say: 'He told the whole dinner table he never locks his car. Who was at that table?' },
+    { id: 'h-cloth-lab', by: 'delgado', level: 1, req: ['ex:ex5-cloth', 'not:act:cloth-lab'],
+      say: 'Whose blood is on that cloth, and whose hands touched it? The lab can tell us, if we send it.' },
+    { id: 'h-admits', by: 'garrow', level: 1, req: ['fact:callum-theft', 'fact:callum-denies'],
+      say: 'He owns up to the watch and denies the cloth. Both were in the same car. Did the same hands put them there?' },
+    { id: 'h-jetty', by: 'garrow', level: 1, req: ['fact:jetty-smoker', 'fact:danny-jetty'],
+      say: 'Callum saw a cigarette on the jetty at eleven. Danny says he went out to smoke at eleven. What does each story do for the other?' },
+    { id: 'h-window', by: 'okafor', level: 1, req: ['fact:iris-boathouse', 'q:iris.really'],
+      say: 'Mother and son tell the same story: a quarter past seven to twenty to eight, down at the boathouse. Could anyone else have seen that window?' },
+    { id: 'h-graves', by: 'bell', level: 1, req: ['fact:red-light'],
+      say: 'Someone stood by the graves for a quarter of an hour, in the dark. Whose family plot is it, and who would go there?' },
+    { id: 'h-graves2', by: 'bell', level: 2, req: ['fact:red-light', 'fact:fisk-claim'],
+      say: 'Fisk says he left at ten past seven and drove straight home. The town camera logs every car on the bar. Does it agree?' },
+    { id: 'h-jacket', by: 'delgado', level: 1, req: ['ex:ex6', 'not:act:jacket-lab'],
+      say: 'Blood on the cuff and a cut palm. He says it is his own. The lab can check that.' },
   ],
 };
 </script>
@@ -475,10 +586,18 @@ const clock = () => { const m = toMin(chap().start) + S.t; return String(Math.fl
 
 function has(tok) {
   if (tok.startsWith('not:')) return !has(tok.slice(4));
+  if (tok.startsWith('any:')) return tok.slice(4).split('|').some(has);
   if (tok.startsWith('ch>=')) return S.ch >= Number(tok.slice(4));
   return !!S.have[tok];
 }
 const ok = (req) => (req || []).every(has);
+// A person as the team finds them now: later stages override where, setting and role.
+function view(p) {
+  const v = { where: p.where, setting: p.setting, role: p.role };
+  for (const st of p.stages || []) if (ok(st.req)) Object.assign(v, Object.fromEntries(Object.entries(st).filter(([k]) => k !== 'req')));
+  return v;
+}
+const where = (p) => view(p).where;
 
 function grant(gives, sink) {
   for (const g of gives || []) {
@@ -563,7 +682,7 @@ function renderTop() {
 function placeActs(pid) { return ST.actions.filter((a) => a.place === pid); }
 function openCount(pid) {
   let n = placeActs(pid).filter((a) => !has('act:' + a.id) && ok(a.req)).length;
-  for (const [id, p] of Object.entries(ST.people)) if (p.where === pid && has('met:' + id) && S.ch >= p.ch) n += openQs(id).length ? 1 : 0;
+  for (const [id, p] of Object.entries(ST.people)) if (where(p) === pid && has('met:' + id) && S.ch >= p.ch) n += openQs(id).length ? 1 : 0;
   return n;
 }
 function renderMap() {
@@ -602,13 +721,13 @@ function renderPlace() {
     return;
   }
   const acts = placeActs(pid).filter((a) => ok(a.req) || has('act:' + a.id));
-  const ppl = Object.entries(ST.people).filter(([id, q]) => (q.where === pid || (isDesk && q.where === 'video')) && has('met:' + id) && S.ch >= q.ch);
+  const ppl = Object.entries(ST.people).filter(([id, q]) => (where(q) === pid || (isDesk && where(q) === 'video')) && has('met:' + id) && S.ch >= q.ch);
   el.innerHTML = `<h2>${esc(p.name)}</h2><p class="mute">${esc(p.blurb)}</p>
     ${ppl.length ? `<h4 style="margin-top:14px">${isDesk ? 'Video interviews' : 'People here'}</h4><div class="people">${ppl.map(([id, q]) => {
       const n = openQs(id).length, allowed = canDo('garrow');
-      return `<div class="person">${face(q, 'sm')}<div><b>${esc(q.name)}</b><div class="m mute" style="font-size:13px">${esc(q.role)}</div></div>${allowed ? `<button class="small" data-talk="${id}" ${S.dayOver || S.reviewOnly ? 'disabled' : ''}>${n ? 'Question' : 'Talk again'}</button>` : `<span class="mute" style="font-size:13px">${esc(S.seats.garrow)}'s turn</span>`}</div>`;
+      return `<div class="person">${face(q, 'sm')}<div><b>${esc(q.name)}</b><div class="m mute" style="font-size:13px">${esc(view(q).role)}</div></div>${allowed ? `<button class="small" data-talk="${id}" ${S.dayOver || S.reviewOnly ? 'disabled' : ''}>${n ? 'Question' : 'Talk again'}</button>` : `<span class="mute" style="font-size:13px">${esc(S.seats.garrow)}'s turn</span>`}</div>`;
     }).join('')}</div>` : ''}
-    <h4 style="margin-top:14px">${acts.length ? 'Leads' : 'No leads here yet'}</h4><div class="acts">${acts.map(actButton).join('')}</div>`;
+    ${acts.length || !ppl.length ? `<h4 style="margin-top:14px">${acts.length ? 'Leads' : 'No leads here yet'}</h4>` : ''}<div class="acts">${acts.map(actButton).join('')}</div>`;
   el.querySelectorAll('[data-act]').forEach((b) => { b.onclick = () => doAct(b.dataset.act); });
   el.querySelectorAll('[data-talk]').forEach((b) => { b.onclick = () => talk(b.dataset.talk); });
 }
@@ -630,8 +749,7 @@ function renderPane() {
 // What a partner would do next in their own job.
 function nextMove(role) {
   if (role === 'garrow') {
-    for (const [id, q] of Object.entries(ST.people)) if (has('met:' + id) && S.ch >= q.ch && openQs(id).length) return { text: `We have not finished with ${q.name}.`, place: q.where === 'video' ? 'mainland' : q.where };
-    return null;
+    for (const [id, q] of Object.entries(ST.people)) if (has('met:' + id) && S.ch >= q.ch && openQs(id).length) return { text: `We have not finished with ${q.name}.`, place: where(q) === 'video' ? 'mainland' : where(q) };
   }
   const a = ST.actions.find((x) => x.role === role && !has('act:' + x.id) && ok(x.req) && (x.place === 'mainland' || S.ch >= (PLACE[x.place] || { ch: 1 }).ch));
   return a ? { text: `I could ${a.label.charAt(0).toLowerCase() + a.label.slice(1)}.`, place: a.place } : null;
@@ -692,7 +810,7 @@ function panePeople() {
   const ids = Object.keys(ST.people).filter((id) => has('met:' + id) || (S.heard || {})[id]);
   return ids.map((id) => {
     const p = ST.people[id], tr = (S.heard || {})[id] || [];
-    return `<div class="det" style="margin-bottom:10px"><div class="h">${face(p, 'sm')}<div><div class="nm">${esc(p.name)}</div><div class="mute" style="font-size:13px">${esc(p.role)}</div></div></div>
+    return `<div class="det" style="margin-bottom:10px"><div class="h">${face(p, 'sm')}<div><div class="nm">${esc(p.name)}</div><div class="mute" style="font-size:13px">${esc(view(p).role)}</div></div></div>
       ${tr.length ? tr.map((x) => `<div class="qa" style="margin-top:10px"><div class="q">${esc(x.q)}</div><div class="a" style="font-size:15px">${esc(x.a)}</div></div>`).join('') : '<p class="mute" style="margin-top:8px">Not questioned yet.</p>'}</div>`;
   }).join('') || '<p class="mute">Nobody yet.</p>';
 }
@@ -733,11 +851,11 @@ function talk(pid) {
   drawTalk();
 }
 function drawTalk() {
-  const { pid } = talking, p = ST.people[pid];
+  const { pid } = talking, p = ST.people[pid], v = view(p);
   const qs = openQs(pid);
   const left = dayLen() - S.t - talking.asked * 5;
   const evid = Object.keys(S.have).filter((k) => k.startsWith('ex:')).map((k) => k.slice(3)).filter((id) => ST.exhibits[id] && !talking.shown?.[id]);
-  dlg(`<div class="hd">${face(p, 'lg')}<div><div class="kicker">${p.where === 'video' ? 'Video interview' : 'Interview'} · ${esc(whoLabel('garrow'))} asks</div><h2>${esc(p.name)}</h2><p class="mute">${esc(p.role)}</p><p>${esc(p.setting)}</p></div></div>
+  dlg(`<div class="hd">${face(p, 'lg')}<div><div class="kicker">${v.where === 'video' ? 'Video interview' : 'Interview'} · ${esc(whoLabel('garrow'))} asks</div><h2>${esc(p.name)}</h2><p class="mute">${esc(v.role)}</p><p>${esc(v.setting)}</p></div></div>
     <div class="bd" id="tbd">${talking.lines.map((l, i) => `<div class="qa"><div class="q">${esc(l.q)}</div><div class="a">${esc(l.a)}</div>${l.clip ? `<video controls playsinline muted ${i === talking.lines.length - 1 && l.fresh ? 'autoplay' : 'preload="none"'} poster="clips/${l.clip}.jpg" src="clips/${l.clip}.mp4"></video>` : ''}</div>`).join('')}
      ${left <= 0 ? '<p class="mute">The day has run out.</p>' : ''}
      <div class="qs">${left > 0 ? qs.map((q) => `<button data-q="${q.id}">${esc(q.q)}</button>`).join('') : ''}</div>
@@ -843,6 +961,8 @@ $('menu').onclick = menu;
 $('endday').onclick = endDay;
 document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { S.tab = b.dataset.tab; save(); renderPane(); }; });
 load();
+// A team that was reviewing at a "still being written" chapter starts that chapter properly once it exists.
+if (S.reviewOnly && !chap().soon) { S.reviewOnly = false; S.briefed = S.ch - 1; save(); }
 render();
 if (S.started && S.dayOver && !S.reviewOnly) endDay();
 </script>
