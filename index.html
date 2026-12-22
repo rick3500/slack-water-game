@@ -29,6 +29,7 @@ pre{background:#0a171b;border:1px solid var(--line);border-radius:6px;padding:10
 .hide{display:none!important}
 
 /* Setup and interstitials */
+[hidden]{display:none!important}
 .screen{min-height:100vh;display:grid;place-items:center;padding:28px 18px;background:radial-gradient(ellipse at 50% 0,#1d3a42 0,var(--sea) 70%)}
 .card{background:var(--sea2);border:1px solid var(--line);border-radius:10px;padding:clamp(18px,3vw,32px);max-width:880px;width:100%;box-shadow:0 30px 80px #0009}
 .kicker{font:600 12px/1 Inter,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--warm);margin-bottom:10px}
@@ -125,6 +126,11 @@ dialog::backdrop{background:#030809cc}
 .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;margin:3px 4px 3px 0}
 @media(max-width:640px){.face.lg{width:72px;height:90px;font-size:26px}.dlg .hd{padding:12px 14px;gap:12px}.dlg .hd h2{font-size:22px}.dlg .hd p{font-size:14px;margin:0 0 4px}.dlg .bd{padding:12px 14px}.qa .a{font-size:16px}.top{gap:6px 12px;padding:8px 12px}.top .bar{display:none}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b181c;border:1px solid var(--warm);border-radius:8px;padding:10px 16px;z-index:50;box-shadow:0 10px 30px #000a;max-width:90vw}
+.ending h2{margin-top:28px} .ending h3{margin-top:20px} .ending table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+.ending th,.ending td{border:1px solid rgba(255,255,255,.15);padding:6px 8px;text-align:left;vertical-align:top}
+.ending blockquote{border-left:3px solid #c9a227;margin:10px 0;padding:2px 14px;color:#cfd8dc} .ending li{margin:4px 0}
+.accuse label{display:block;margin:12px 0 4px;font-weight:600} .accuse select,.accuse input{font:inherit;padding:8px;border-radius:6px;width:100%;max-width:320px}
+.accuse .sus{display:flex;flex-wrap:wrap;gap:8px} .accuse .sus button[aria-pressed="true"]{outline:2px solid #c9a227}
 </style>
 </head>
 <body>
@@ -153,6 +159,9 @@ dialog::backdrop{background:#030809cc}
 <!-- Chapter opening -->
 <section class="screen" id="brief" hidden><div class="card brief" id="briefcard"></div></section>
 
+<!-- The sealed ending, opened only by the right accusation -->
+<section class="screen" id="ending" hidden><div class="card brief ending" id="endcard"></div></section>
+
 <!-- Game -->
 <div id="game" hidden>
  <header class="top">
@@ -162,6 +171,7 @@ dialog::backdrop{background:#030809cc}
   <span class="bar" title="Time left today"><i id="timebar"></i></span>
   <span class="grow"></span>
   <span class="lead" id="lead"></span>
+  <button class="small" id="accuse" hidden>Make the accusation</button>
   <button class="ghost small" id="endday">End the day</button>
   <button class="ghost small" id="menu">Menu</button>
  </header>
@@ -549,7 +559,247 @@ window.STORY = {
       say: 'Blood on the cuff and a cut palm. He says it is his own. The lab can check that.' },
   ],
 };
+
+// ---------- Chapters 3 to 5 ----------
+// Thursday, Friday and Saturday, and Monday. Kept in one block so the earlier chapters read as they were written.
+(function (S) {
+  const set = (id, v) => { const c = S.chapters.find((x) => x.id === id); Object.assign(c, v); delete c.soon; };
+  set(3, { intro: [
+    `Thursday, December 5. Callum Thane is in custody on the mainland, and so is Danny Penhallow, on his parole warrant.`,
+    `The house and the grounds have been searched. Today the questions are about the evening: who was where, and who says so. The town camera at the bar and the headland above the boathouse are open to the team.`,
+    `Anything the team sends to the labs today should be back by the weekend.` ] });
+  set(4, { intro: [
+    `Friday and Saturday, December 6 and 7. The results start coming in: the phone, the notebook, the pacemaker, the recordings and the records.`,
+    `Everything your team filed earlier is waiting on the board. Anything filed now is rushed through the same day, at a price in time.`,
+    `Read the board closely. On Monday, the District Attorney decides.` ] });
+  set(5, { clip: 's5-garrow-notebook', intro: [
+    `Monday, December 9. The District Attorney's office has approved a charge of murder against Callum Thane. The case summary read, in part:`,
+    `*"Ambrose Thane was alive and well at 19:22, when Dr. Kell, leaving, emailed her deputy that he 'sends his regards.' At 19:25 he scheduled a text to his nephew asking not to be disturbed, and at 19:27 he raised the workshop heating, perhaps because he felt cold; he was seventy-two. His pacemaker records a terminal cardiac event beginning at 20:13 and death at 20:21. The faint thud on the podcast recording at 19:13 could be anything in a house that is a hundred and fifty years old; at that hour Mr. Thane was alive, and in company."*`,
+    `*"By 20:13 the bar had been closed for more than half an hour. Dr. Kell and Mr. Fisk had crossed to the mainland at 19:33 and 19:38. Mr. Fisk's lies about his movements are troubling, but they are irrelevant: he was gone. Only three people remained on the island: Callum Thane, Iris Penhallow and Danny Penhallow."*`,
+    `*"Callum Thane had no alibi after his call ended at 19:41. He believed he was about to be disinherited. He was deeply in debt. He lied to investigators about his night, and he stole from his uncle within hours of the death. A cloth soaked in the victim's blood was found hidden in his car."*`,
+    `DS Garrow signed the file. Then, on the inside cover of her notebook, she wrote:`,
+    '```\n1. Forty years at 64 degrees. Why 81, and why that night?\n2. He hadn\'t texted Callum in fourteen months. And every note in that house is signed A.T.\n3. Who tore out page 42, and when?\n4. Thirty-one years, and he never once missed winding that clock. What stopped him?\n```',
+    `Your team has until noon. Then name the killer, the minute of the blow and the minute of death. If you are right, the sealed file opens.` ] });
+
+  // The five people the team can accuse in chapter 5.
+  S.suspects = ['callum', 'iris', 'danny', 'fisk', 'kell'];
+
+  Object.assign(S.notYet, {
+    chapel: `Garrow: "Nothing points us up the headland yet. Thursday, maybe."`,
+    bar: `Bell: "The town's camera logs are a request away. I can have them Thursday."` });
+
+  Object.assign(S.exhibits, {
+    'ex7': { no: 7, title: 'License plate reader, mainland end of the bar', ch: 3, clip: 's3-ex07-plate-reader', body: [
+      '```\nDate    Time    Registered keeper     Direction\nDec 3   14:52   Callum Thane          to island\nDec 3   17:38   Miriam Kell           to island\nDec 3   18:44   Leonard Fisk          to island\nDec 3   19:33   Miriam Kell           to mainland\nDec 3   19:38   Leonard Fisk          to mainland\nDec 4   07:41   Maine State Police    to island\n```',
+      `Driving time from the front drive of Saltmarrow House to the camera: about three minutes.` ] },
+    'ex8-grave': { no: 8, title: 'Chapel ruin and Thane family plot', ch: 3, clip: 's3-family-plot', body: [
+      `At the foot of Eleanor Thane's headstone: one fresh cigarette end, a different brand from those in the boathouse.`,
+      `Tucked behind the stone flower vase on the same grave: a faded photo-booth strip, four frames, showing a young Eleanor Thane and a young Leonard Fisk, laughing, her head on his shoulder. On the back, in pencil: *"E & L, Old Orchard, July '79."*` ] },
+    'ex8-car': { no: 8, title: `Leonard Fisk's car, under warrant`, ch: 3, body: [
+      `A flashlight with a red lens (Fisk is an amateur astronomer; red light preserves night vision).`,
+      `A pair of brown leather driving gloves and, in his coat pocket, a pair of white cotton handling gloves of the kind appraisers use.`,
+      `Red clay in the treads of the shoes he wore on Tuesday.` ] },
+    'ex8-lab': { no: 8, title: 'Lab result: the cigarette end at the grave', ch: 4, body: [ `*Saturday.* DNA of Leonard Fisk.` ] },
+    'ex5-lab': { no: 5, title: 'Lab result: the cloth from the car', ch: 4, body: [
+      `*Friday.* The blood is Ambrose Thane's. No DNA from Callum Thane detected. Several fine white fibers present (see Exhibit 13).` ] },
+    'ex6-lab': { no: 6, title: `Lab result: Danny's cuff`, ch: 4, body: [ `*Friday.* The blood on the cuff is Danny's own.` ] },
+    'ex9': { no: 9, title: `Ambrose Thane's bench notebook`, ch: 4, body: [
+      `Pages 1 to 37 are routine workshop notes. The last written pages read:`,
+      `**p. 38 (Nov 18).** P3 back from Pellmouth for its service. Something wrong. The bezel is too clean.`,
+      `**p. 39 (Nov 20).** Balance spring is a modern alloy; nothing like it existed before the 1930s. Case number re-cut. THIS IS NOT MY CHRONOMETER.`,
+      `**p. 40 (Nov 25).** Who? L.F. wrote the 2019 condition report for the insurers. L.F. censured in 2016 for substituted parts (the Allard case). Did he swap it in 2019 and fool me then?`,
+      `**p. 41 (Nov 28).** Must check. Pull the 2019 report photos. Pull Pellmouth's intake photos, March '21.`,
+      `Page 42 has been torn out. Only a ragged stub remains in the binding. Page 43 is blank.` ] },
+    'ex10': { no: 10, title: 'Indented-writing analysis (ESDA) of page 43', ch: 4, clip: 's4-ex10-indented-writing', body: [
+      `Indentations transferred from the missing page 42. Recovered fragments, in order:`,
+      `"...2019 photos: sc[ ]tch at 4 o'clock pres[ ]t. ORI[ ] ..."`,
+      `"...intake 3/21 ... [illegible] ... signed ..."`,
+      `"...so it was swapped AF[ ]ER [illegible] ..."`,
+      `"...Hollis Wed. Cl. 7 out. Tell [ ] to [ ] face first."`,
+      `*Analyst's note: approximately 60% of the original page is unrecoverable.*` ] },
+    'ex11a': { no: 11, title: 'Pellow No. 3: condition report for the insurers, 2019', ch: 4, body: [
+      `Signed L. Fisk: "Bezel: light scratch at approx. 4 o'clock. Movement original throughout."` ] },
+    'ex11b': { no: 11, title: 'Pellow No. 3: Pellmouth intake report, March 2021', ch: 4, body: [
+      `Pellmouth Maritime Museum intake condition report, March 9, 2021, signed M. Kell, Director: "Minor scratch to bezel at approx. 4 o'clock position. Condition good. Placed in Display Case 4. Case keys held by the Director."` ] },
+    'ex11c': { no: 11, title: 'Pellow No. 3: auction catalogue page', ch: 3, body: [
+      `Found in Ambrose's study desk. Maison Delorme, Geneva, sale of October 22, 2024. Lot 118: "Marine chronometer, Josiah Pellow, London, circa 1784, numbered 3. Provenance: private collection, United States. Estimate CHF 380,000 to 450,000." Marked *Sold*.`,
+      `In the margin, in Ambrose's hand: *"THIS IS MINE. See plate 2: scratch at 4 o'clock."*` ] },
+    'ex12': { no: 12, title: `Ambrose Thane's will (2019), relevant clauses`, ch: 4, body: [
+      `**4.** The residue of my estate to my nephew, Callum Thane.`,
+      `**5.** A life tenancy of the Garden Cottage to Iris Penhallow.`,
+      `**7.** My collection of marine chronometers, including the Pellow No. 3, to the Pellmouth Maritime Museum, to be held in the care of its Director.` ] },
+    'ex13': { no: 13, title: 'Fiber analysis (state crime lab)', ch: 4, body: [
+      `White fibers from the weapon's grip and from the cloth in Callum Thane's car: bleached white cotton, fine plain weave, mutually consistent, and consistent with the cotton handling gloves used by museum conservators and antiques appraisers. Not wool, not leather, not nitrile, not rubber.` ] },
+    'ex14': { no: 14, title: `Interrogation of the victim's pacemaker`, ch: 4, clip: 's4-ex14-pacemaker', body: [
+      `*Veritas Cardiac field engineer, Friday.* All times below are as recorded by the device's internal clock.`,
+      '```\nDec 3   20:13:38   Ventricular high-rate episode detected (onset)\nDec 3   20:17:50   Rate decay; irregular, agonal pattern\nDec 3   20:21:04   No intrinsic cardiac activity sensed.\n                   Pacing delivered without capture from this point.\n```',
+      `Interpretation: a terminal cardiac event beginning at 20:13:38. Cardiac activity ceased at 20:21:04. The device was functioning normally.` ] },
+    'ex15': { no: 15, title: `Extract from the victim's cardiology record`, ch: 4, body: [
+      `*Coastal Cardiology, Portland.*`,
+      `**2021 Mar 30.** Dual-chamber pacemaker implanted for complete heart block. Uncomplicated.`,
+      `**2022 to 2024.** Routine six-monthly device checks. Battery and leads satisfactory.`,
+      `**2024 Aug 14.** Routine device check. Battery 7.1 years remaining. Lead impedances stable. No arrhythmia episodes since last check. Device clock checked and set to clinic time, 11:02 EDT. Note: this generator model does not adjust automatically for daylight saving time; to be resynchronized at next check (February). Medications unchanged: lisinopril 10 mg, atorvastatin 20 mg. Patient reports he is "busier than ever." Next appointment Feb 2025.` ] },
+    'ex16': { no: 16, title: `Forensic extraction of the victim's phone`, ch: 4, clip: 's4-ex16-17-message', body: [
+      `Apple iPhone.`,
+      '```\nDec 3   17:02:15   Device unlocked (fingerprint)\nDec 3   17:03:40   Outgoing call: Iris Penhallow (landline), 1 min 12 s\nDec 3   17:05:02   Screen locked\nDec 3   19:24:51   Device unlocked (fingerprint)\nDec 3   19:25:40   Message to "Callum" created; scheduled to send at 20:47\nDec 3   19:26:05   Screen locked\nDec 3   20:47:00   Scheduled message sent\nDec 3   21:30:12   Missed call: Gerald Hollis\n                   (no further activity)\n```',
+      `Message history with "Callum": before December 3, the last text message Ambrose sent Callum was fourteen months earlier. All other contact was by voice call.` ] },
+    'ex17': { no: 17, title: `The text message, as received on Callum's phone at 20:47`, ch: 4, body: [
+      `"Callum. Don't disturb me tonight, I'm working late on the regulator. We'll discuss the money at breakfast. A."` ] },
+    'ex18': { no: 18, title: 'Workshop thermostat, event log', ch: 4, clip: 's4-ex18-thermostat', body: [
+      '```\nDec 3   06:00:00   Schedule: setpoint 64°F\nDec 3   19:27:13   BOOST: 81°F for 6 hours   (source: wall panel)\nDec 4   01:27:13   Boost ended. Setpoint 64°F\n```' ] },
+    'me2': { no: 18, title: 'Medical examiner, addendum', ch: 4, body: [
+      `*Dr. Ruth Abernathy, Saturday.* "Given the thermostat record, the workshop was considerably warmer than 67°F for roughly six hours of the night, and the body would have cooled more slowly than I assumed. My estimate should be widened to approximately 18:30 to 22:30 Tuesday. Temperature-based methods cannot narrow it further."` ] },
+    'ex19': { no: 19, title: 'Podcast call recording', ch: 4, clip: 's4-ex19-podcast', body: [
+      `*Exported by Priya Nair, with platform timestamps.*`,
+      `Call connected 19:02:10, ended 19:41:55. Video on at both ends throughout. Ms. Nair confirms, and the recording shows, that Callum Thane was on camera in the east bedroom for the entire call.`,
+      `At **19:13:22**, a faint, heavy thud is audible on Callum's microphone. Neither speaker remarks on it.`,
+      `At **19:30:01**, a single bell is audible: the half-hour strike of the hall clock.` ] },
+    'ex20': { no: 20, title: `Emails sent from Dr. Kell's phone`, ch: 4, body: [
+      `*Provided by Owen Price, deputy director.*`,
+      `**19:17.** "Owen, still at Saltmarrow. Very productive. Will brief you tomorrow. M" *Sent from my iPhone*`,
+      `**19:22.** "Leaving now. A.T. sends his regards, he's off to tend his clocks. Loan renewal looking very positive! M" *Sent from my iPhone*` ] },
+    'ex21': { no: 21, title: 'Mesh Wi-Fi report, Saltmarrow House', ch: 4, clip: 's4-ex21-wifi', body: [
+      `*Coastline Networks; requested by police to check Callum Thane's account of his evening.*`,
+      `The house has two access points. **HALL**, in the front hall, covers the main house, the front drive and the kitchen garden. **WORKSHOP**, inside the old lifesaving station, does not reach beyond the station's granite walls. Tested on December 6: a phone in a car parked anywhere in the front drive connects to HALL. WORKSHOP cannot be reached from the drive.`,
+      `The system does not record owners' names. It logs each device under an anonymous ID with the make and model the device reports. Only the devices below connected on December 3. (For reference: Iris Penhallow owns no mobile phone. Leonard Fisk's phone does not support Wi-Fi. Danny Penhallow's phone was switched off.)`,
+      '```\nID     Make / model    Access point   Connected\nD-01   Apple iPhone    WORKSHOP       17:20 Dec 3 to 08:00 Dec 4\nD-02   Google Pixel    HALL           14:58 Dec 3 to 08:00 Dec 4\nD-03   Apple iPhone    HALL           17:41 to 17:44\nD-03   Apple iPhone    WORKSHOP       17:44 to 18:12\nD-03   Apple iPhone    HALL           18:12 to 19:03\nD-03   Apple iPhone    WORKSHOP       19:03 to 19:28\nD-03   Apple iPhone    HALL           19:28 to 19:30\nD-03   Apple iPhone    (left network) 19:30\n```',
+      `The police noted that D-02 is Callum Thane's phone and that it stayed on HALL all evening, consistent with his account. No further analysis was requested.` ] },
+    'ex22': { no: 22, title: `Callum Thane's car, manufacturer's app event log`, ch: 4, clip: 's4-ex22-car-log', body: [
+      `*Exported from his Google Pixel.*`,
+      '```\nDec 3   15:58:10   Driver door opened\nDec 3   15:58:31   Driver door closed\nDec 3   19:29:40   Front passenger door opened\nDec 3   19:29:52   Front passenger door closed\nDec 3   23:14:30   Tailgate opened\nDec 3   23:15:05   Tailgate closed\nDec 3   23:15:20   Vehicle locked (remote)\nDec 4   13:31:02   Vehicle unlocked (remote)\n```' ] },
+    'ex23': { no: 23, title: 'Study display case, alarm contact log', ch: 4, body: [
+      '```\nDec 3   23:06:14   Case door opened\nDec 3   23:07:02   Case door closed\n```' ] },
+  });
+
+  // People: custody moves, Fisk's second statement, Hollis.
+  S.people.callum.stages.push({ req: ['ch>=3', 'fact:callum-arrested'], where: 'video', setting: 'By video from custody on the mainland, his attorney beside him.' });
+  S.people.danny.stages = [{ req: ['ch>=3'], where: 'video', setting: 'By video from custody on the mainland. The bandage on his hand is fresh.' }];
+  const fk = S.people.fisk;
+  fk.stages = [{ req: ['fact:fisk-warrant'], role: `Ambrose's partner until 1979. His car searched under warrant.`,
+    setting: 'Brunswick police station. Fisk sits across from a local officer, his coat folded on the table. Garrow is on the screen.' }];
+  fk.questions.push(
+    { id: 'walked', q: 'You did not leave at ten past seven. Where did you go?', req: ['ch>=3', 'any:ex:ex7|ex:ex8-grave|ex:ex8-car'], gives: ['fact:fisk-walked'],
+      a: `"Fine. I didn't leave at ten past. I walked. I needed air. Where I went is my own business and has nothing to do with Ambrose's death. From what your colleagues tell me, I was gone long before anything happened to him."` },
+    { id: 'saw', q: 'Did you see anyone while you were out there?', req: ['q:fisk.walked'], gives: ['fact:fisk-saw'],
+      a: `"When I went up the hill there was a woman with a lantern on the shore path, heading for the boathouse. After that there was a lit window down there with two people moving in it, the whole time I was up there. When I came back down, a little after half past, there was already a car out on the bar, taillights heading for the mainland. That's everything."` });
+  fk.show['ex8-grave'] = { a: `(He looks at the photo-booth strip for a long time.) "No comment."` };
+  fk.show['ex8-car'] = { a: `"I'm an amateur astronomer. Red light keeps your night vision. That's all I have to say."` };
+
+  S.people.hollis = { name: 'Gerald Hollis', img: 'hollis', role: `Ambrose Thane's attorney.`, ch: 4, where: 'video',
+    setting: 'By video from his law office. A thin file lies closed on the desk in front of him.',
+    dflt: `"I'm afraid I can't help you there, Detective."`,
+    questions: [
+      { id: 'monday', q: 'What did Mr. Thane want from you this week?', gives: ['fact:hollis-cl7'],
+        a: `"Ambrose called me on Monday, December 2. He wanted clause 7 removed, the chronometer bequest to Pellmouth. He also wanted my advice on what he called 'a criminal matter concerning the Pellow,' and said he would bring a file. He said nothing whatever about changing Callum's share."` },
+      { id: 'tuesday', q: 'When did you last try to reach him?', gives: ['fact:hollis-call'],
+        a: `"I called him at half past nine on Tuesday night to confirm the appointment. He didn't answer. In thirty years he never once failed to answer my call."` },
+    ],
+    show: { 'ex12': { a: `"Clause 7. That is the one he wanted out."` }, 'ex4': { a: `"Hollis 10:00. Our appointment."` } } };
+
+  // Actions from Thursday on.
+  S.actions.push(
+    { id: 'plate', place: 'bar', role: 'bell', label: `Pull the plate reader's log for Tuesday night`, cost: 25, req: ['ch>=3'], gives: ['ex:ex7'],
+      text: 'Bell gets the town clerk to export the camera log for December 3 and 4.' },
+    { id: 'plot', place: 'chapel', role: 'okafor', label: 'Search the chapel ruin and the family plot', cost: 40, req: ['any:fact:red-light|ex:ex7|fact:fisk-claim'], gives: ['ex:ex8-grave'],
+      text: 'Okafor climbs the headland path. Red clay underfoot around the graves. At the foot of one headstone, something small and pale.' },
+    { id: 'cig-lab', place: 'chapel', role: 'delgado', label: 'Send the cigarette end for DNA', cost: 15, req: ['ex:ex8-grave'], gives: ['req:cigdna'],
+      text: 'Delgado bags the cigarette end and notes the brand. It is not the brand from the boathouse.' },
+    { id: 'fisk-warrant', place: 'mainland', role: 'bell', label: `Get a warrant for Leonard Fisk's car`, cost: 30, req: ['ch>=3', 'any:ex:ex8-grave|ex:ex7'], gives: ['ex:ex8-car', 'fact:fisk-warrant'],
+      text: 'Bell writes the affidavit and a judge signs it before lunch. Brunswick police bring Fisk and his car in.' },
+    { id: 'desk', place: 'house', role: 'okafor', label: `Go through the study desk for the "P3 file"`, cost: 30, req: ['ch>=3', 'any:ex:ex4|ex:ex1-bench'], gives: ['ex:ex11c'],
+      text: 'Okafor empties the desk drawer by drawer. Between the bills and the letters, a page from an auction catalogue.' },
+    { id: 'wifi', place: 'mainland', role: 'bell', label: 'Ask the network company for the house Wi-Fi report', cost: 20, req: ['ch>=3', 'fact:alibi-call'], gives: ['req:wifi'],
+      text: `Bell asks Coastline Networks which devices were on the house Wi-Fi on Tuesday, to check Callum's account of his evening.` },
+    { id: 'carlog', place: 'mainland', role: 'bell', label: `Export the event log from Callum's car app`, cost: 15, req: ['ch>=3', 'ex:ex5-cloth'], gives: ['req:carlog'],
+      text: `With his attorney's agreement, Bell has the car maker's app log exported from Callum's phone.` },
+    { id: 'alarm', place: 'house', role: 'delgado', label: 'Download the display case alarm log', cost: 20, req: ['ch>=3', 'ex:ex5-rennard'], gives: ['req:alarm'],
+      text: 'Delgado finds the contact sensor on the study display case and books its memory in for download.' },
+    { id: 'insurer', place: 'mainland', role: 'bell', label: `Get the insurers' 2019 condition report on the Pellow`, cost: 20, req: ['any:ex:ex9|ex:ex11c'], gives: ['req:insurer'],
+      text: `Bell asks the insurers for the 2019 condition report on the Pellow No. 3, with its photographs.` },
+    { id: 'intake', place: 'mainland', role: 'bell', label: `Get Pellmouth's 2021 intake report on the Pellow`, cost: 20, req: ['any:ex:ex9|ex:ex11c'], gives: ['req:intake'],
+      text: `Bell asks Owen Price at the museum for the intake condition report from March 2021.` },
+    { id: 'esda', place: 'mainland', role: 'delgado', label: 'Have the lab read the indentations on page 43', cost: 20, req: ['ex:ex9'], gives: ['req:esda'],
+      text: 'Delgado asks the document examiners for an electrostatic (ESDA) lift of the blank page after the torn one.' },
+    { id: 'me2', place: 'mainland', role: 'delgado', label: 'Send the thermostat log to the medical examiner', cost: 15, req: ['ex:ex18'], gives: ['ex:me2'],
+      text: 'Delgado sends Dr. Abernathy the thermostat log. She calls back with an addendum.' },
+    { id: 'cardiology', place: 'mainland', role: 'bell', label: `Request the victim's cardiology record`, cost: 20, req: ['ex:ex14'], gives: ['req:cardiology'],
+      text: 'Bell asks Coastal Cardiology in Portland for the record of the pacemaker and its checks.' });
+
+  // What each request delivers when its day comes (or at once, when filed on or after that day).
+  Object.assign(S.requests.pacemaker, { gives: ['ex:ex14'] });
+  Object.assign(S.requests.phone, { gives: ['ex:ex16', 'ex:ex17'] });
+  Object.assign(S.requests.notebook, { gives: ['ex:ex9'] });
+  Object.assign(S.requests.podcast, { gives: ['ex:ex19'] });
+  Object.assign(S.requests.hollis, { gives: ['ex:ex12', 'met:hollis'] });
+  Object.assign(S.requests.thermostat, { gives: ['ex:ex18'] });
+  Object.assign(S.requests.emails, { gives: ['ex:ex20'] });
+  Object.assign(S.requests.cloth, { gives: ['ex:ex5-lab', 'ex:ex13'] });
+  Object.assign(S.requests.jacket, { gives: ['ex:ex6-lab'] });
+  Object.assign(S.requests, {
+    cigdna: { title: 'Lab: DNA on the cigarette end at the grave', ready: 4, gives: ['ex:ex8-lab'] },
+    wifi: { title: 'Wi-Fi report, Saltmarrow House', ready: 4, gives: ['ex:ex21'] },
+    carlog: { title: `Callum's car app event log`, ready: 4, gives: ['ex:ex22'] },
+    alarm: { title: 'Study display case alarm log', ready: 4, gives: ['ex:ex23'] },
+    insurer: { title: `Insurers' 2019 condition report`, ready: 4, gives: ['ex:ex11a'] },
+    intake: { title: 'Pellmouth intake report, 2021', ready: 4, gives: ['ex:ex11b'] },
+    esda: { title: 'Lab: indented writing on page 43', ready: 4, gives: ['ex:ex10'] },
+    cardiology: { title: 'Coastal Cardiology record', ready: 4, gives: ['ex:ex15'] },
+  });
+
+  S.hints.push(
+    { id: 'h-camera', by: 'bell', level: 1, req: ['ex:ex7', 'fact:fisk-claim'],
+      say: 'Fisk says he left at ten past seven. The camera has his car crossing at 19:38, and the drive takes three minutes. Where was he in between?' },
+    { id: 'h-camera2', by: 'bell', level: 2, req: ['ex:ex7', 'fact:kell-emails'],
+      say: 'Dr. Kell crossed at 19:33. Three minutes from the drive. How long did she sit there answering emails?' },
+    { id: 'h-strip', by: 'okafor', level: 1, req: ['ex:ex8-grave'],
+      say: `A photograph of a young Eleanor Thane, kept on her grave, with Fisk beside her. July '79. When did Thane & Fisk break up?` },
+    { id: 'h-witness', by: 'garrow', level: 1, req: ['fact:fisk-saw', 'fact:red-light'],
+      say: 'Fisk saw a lantern and two people in a window. Danny saw a red light and a lighter flare on the headland. Could either of them have known what the other would tell us?' },
+    { id: 'h-gloves', by: 'delgado', level: 1, req: ['ex:ex8-car', 'ex:ex1-weapon'],
+      say: `White cotton gloves in Fisk's pocket, white cotton fibers on the grip. Who else on the island that night carried white cotton gloves?` },
+    { id: 'h-desk', by: 'okafor', level: 1, req: ['ch>=3', 'ex:ex4', 'not:ex:ex11c'],
+      say: '"Bring P3 file." He meant to take a file to Hollis. Where would a man like that keep it?' },
+    { id: 'h-wifi-ask', by: 'bell', level: 1, req: ['ch>=3', 'fact:alibi-call', 'not:act:wifi'],
+      say: 'Callum says he was upstairs all evening. A house that size has Wi-Fi. Would its logs back him up?' },
+    { id: 'h-fibers3', by: 'delgado', level: 1, req: ['ex:ex13'],
+      say: 'The same cotton on the grip and on the cloth. Is the hand that swung the weight the hand that hid the cloth?' },
+    { id: 'h-door', by: 'okafor', level: 1, req: ['ex:ex22'],
+      say: 'The cloth was under the front passenger seat. When was that door opened, and where was Callum at that minute?' },
+    { id: 'h-door2', by: 'okafor', level: 2, req: ['ex:ex22', 'ex:ex19'],
+      say: 'Passenger door, 19:29:40. Callum was on camera until 19:41. So who was walking past his car?' },
+    { id: 'h-pace', by: 'delgado', level: 1, req: ['ex:ex14'],
+      say: `"As recorded by the device's internal clock." Who sets that clock, and when was it last set?` },
+    { id: 'h-pace2', by: 'delgado', level: 2, req: ['ex:ex15'],
+      say: `The clinic set the device clock in August and wrote down the time zone. What happened to everyone else's clocks between August and December?` },
+    { id: 'h-thud', by: 'garrow', level: 1, req: ['ex:ex19'],
+      say: `Something heavy hit the floor at 19:13:22, and Callum's microphone heard it. What is directly below his room?` },
+    { id: 'h-thud2', by: 'garrow', level: 2, req: ['ex:ex19', 'ex:ex14'],
+      say: 'Write the thud and the first line of the pacemaker log one above the other. Look at the minutes and the seconds.' },
+    { id: 'h-sched', by: 'bell', level: 1, req: ['ex:ex16'],
+      say: 'Written at 19:25, set to send at 20:47, to someone in the same house. Why schedule it?' },
+    { id: 'h-sign', by: 'garrow', level: 1, req: ['ex:ex17'],
+      say: 'Every note in that house is signed A.T. This one is signed "A." And when did he last text Callum at all?' },
+    { id: 'h-heat', by: 'delgado', level: 1, req: ['ex:ex18'],
+      say: `Boosted from the wall panel at 19:27. Somebody was standing in that room. What does six hours of heat do to a body's temperature?` },
+    { id: 'h-wifi', by: 'bell', level: 1, req: ['ex:ex21'],
+      say: 'Two iPhones on the network that night, and one Pixel. Whose phones were they? Check every exhibit that mentions a phone.' },
+    { id: 'h-wifi2', by: 'bell', level: 2, req: ['ex:ex21', 'ex:ex7'],
+      say: 'D-03 joins at 17:41 and leaves at 19:30. Lay those times beside the camera log.' },
+    { id: 'h-wifi3', by: 'okafor', level: 2, req: ['ex:ex21', 'ex:ex20'],
+      say: 'WORKSHOP cannot be reached from the drive. Where was the phone that sent those two emails?' },
+    { id: 'h-page', by: 'okafor', level: 1, req: ['ex:ex10'],
+      say: `2019 photos, an intake signed in March '21, "swapped after". Which documents record the bezel each time?` },
+    { id: 'h-cat', by: 'bell', level: 1, req: ['ex:ex11c'],
+      say: '"THIS IS MINE." If the real Pellow sold in Geneva in 2024, where was it kept before then, and who held the keys?' },
+    { id: 'h-will2', by: 'garrow', level: 1, req: ['ex:ex12', 'fact:hollis-cl7'],
+      say: `Clause 7 out, and nothing about Callum's share. Who loses if clause 7 goes?` },
+    { id: 'h-hollis', by: 'bell', level: 1, req: ['fact:hollis-call'],
+      say: 'Thirty years, and he never missed a call from Hollis. At 21:30 he did. What else did he miss that night?' },
+    { id: 'h-accuse', by: 'garrow', level: 1, req: ['ch>=5'],
+      say: 'Before we name anyone: where was each of them at the minute of the blow, and who says so who had no reason to lie?' });
+})(window.STORY);
 </script>
+<script>window.SEALED = {"s":"pY1C12zJHGCKsQ2eg60Uwg==","i":"rhDIOHkKbrVwyNOT","n":600000,"c":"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"};</script>
 <script>
 'use strict';
 const ST = window.STORY;
@@ -599,12 +849,16 @@ function view(p) {
 }
 const where = (p) => view(p).where;
 
+const sink = () => ({ ex: [], met: [], reqs: [], clips: [], rushed: [] });
 function grant(gives, sink) {
   for (const g of gives || []) {
     const [k, id] = [g.slice(0, g.indexOf(':')), g.slice(g.indexOf(':') + 1)];
     if (k === 'clip') { sink.clips.push(id); continue; }
     if (k === 'req') {
-      if (!S.pending[id] && !S.have['ex:req-' + id]) { S.pending[id] = { at: S.ch, ready: Math.max(ST.requests[id].ready, S.ch) }; sink.reqs.push(id); }
+      const r = ST.requests[id];
+      if (S.pending[id] || S.have['got:' + id]) continue;
+      if (r.ready <= S.ch && r.gives) { S.have['got:' + id] = 1; (sink.rushed || []).push(id); grant(r.gives, sink); continue; }
+      S.pending[id] = { at: S.ch, ready: Math.max(r.ready, S.ch) }; sink.reqs.push(id);
       continue;
     }
     if (S.have[g]) continue;
@@ -634,7 +888,8 @@ function spend(min) {
 
 // ---------- Rendering ----------
 function render() {
-  ['setup', 'brief', 'game'].forEach((id) => { $(id).hidden = true; });
+  ['setup', 'brief', 'game', 'ending'].forEach((id) => { $(id).hidden = true; });
+  if (S.solved && S.showEnd) return renderEnding();
   if (!S.started) return renderSetup();
   if (S.briefed < S.ch) return renderBrief();
   $('game').hidden = false;
@@ -662,7 +917,8 @@ function renderBrief() {
   const first = c.id === 1;
   $('briefcard').innerHTML = `<div class="kicker">Chapter ${c.id} · ${esc(c.day)}</div><h1>${esc(c.title)}</h1>
     ${first ? `<video controls playsinline muted autoplay preload="auto" poster="clips/b1-island.jpg" src="clips/b1-island.mp4" aria-label="Saltmarrow Island"></video>` : ''}
-    ${c.intro.map((p) => `<p>${esc(p)}</p>`).join('')}
+    ${md(c.intro)}
+    ${(S.arrived || []).length ? `<h3>Arrived for the team</h3><ul>${S.arrived.map((q) => `<li>${esc(ST.requests[q].title)}</li>`).join('')}</ul><p class="mute">They are on the Evidence board now.</p>` : ''}
     ${c.clip && !first ? `<video controls playsinline muted preload="none" poster="clips/${c.clip}.jpg" src="clips/${c.clip}.mp4"></video>` : ''}
     <p class="mute">Your day runs from ${c.start} to ${c.end}. Every search, interview and request takes time. Leads you do not follow today stay open tomorrow.</p>
     <button id="b-go">Start the day</button>`;
@@ -677,6 +933,10 @@ function renderTop() {
   const l = leadRole();
   $('lead').innerHTML = l ? `${face(l, 'sm')}<span>Lead: ${esc(S.seats[l.id])} as ${esc(l.short)}</span>` : '<span class="mute">Solo with AI partners</span>';
   $('endday').textContent = S.dayOver ? 'The day is over' : 'End the day';
+  const last = S.ch === ST.chapters.length;
+  $('accuse').hidden = !last;
+  $('accuse').textContent = S.solved ? 'Read the solution' : 'Make the accusation';
+  $('endday').hidden = last && S.dayOver;
 }
 
 function placeActs(pid) { return ST.actions.filter((a) => a.place === pid); }
@@ -786,7 +1046,7 @@ function askPartner(role) {
   if (!h) return;
   S.said[h.id] = 1;
   S.lastSaid = S.lastSaid || {}; S.lastSaid[isAI(h.by) ? h.by : role] = h.say;
-  grant(h.gives, { ex: [], met: [], reqs: [], clips: [] });
+  grant(h.gives, sink());
   log(ROLE[h.by].short, h.say);
   save(); render();
 }
@@ -820,7 +1080,7 @@ function doAct(id) {
   const a = ST.actions.find((x) => x.id === id);
   if (!a || has('act:' + id) || !ok(a.req) || S.dayOver || !canDo(a.role)) return;
   S.have['act:' + id] = 1;
-  const got = { ex: [], met: [], reqs: [], clips: [] };
+  const got = sink();
   grant(a.gives, got);
   log(ROLE[a.role].short, a.text);
   spend(a.cost);
@@ -836,6 +1096,7 @@ function showResult(r, label, text, got) {
     ${clip ? `<video controls playsinline autoplay muted preload="auto" style="width:100%;border-radius:6px;aspect-ratio:16/9;background:#000" poster="clips/${clip}.jpg" src="clips/${clip}.mp4"></video>` : ''}
     ${got.met.length ? `<p>${got.met.map((m) => `<span class="chip">Can now question: ${esc(ST.people[m].name)}</span>`).join('')}</p>` : ''}
     ${got.reqs.length ? `<p>${got.reqs.map((q) => `<span class="chip">Request filed: ${esc(ST.requests[q].title)} (results ${esc(ST.chapters[S.pending[q].ready - 1].title)})</span>`).join('')}</p>` : ''}
+    ${(got.rushed || []).length ? `<p>${got.rushed.map((q) => `<span class="chip">Rushed through today: ${esc(ST.requests[q].title)}</span>`).join('')}</p>` : ''}
     ${!exs.length && !got.met.length && !got.reqs.length && !clip ? '<p class="mute">Nothing new turns up.</p>' : ''}</div>
     <div class="ft"><button id="dok">${S.dayOver ? 'The day is over' : 'Back to work'}</button></div>`);
   $('dok').onclick = () => { closeDlg(); if (S.dayOver) endDay(); };
@@ -847,7 +1108,7 @@ function heard(pid, q, a) { S.heard = S.heard || {}; (S.heard[pid] = S.heard[pid
 let talking = null;
 function talk(pid) {
   if (S.dayOver || !canDo('garrow')) return;
-  talking = { pid, asked: 0, got: { ex: [], met: [], reqs: [], clips: [] }, lines: [] };
+  talking = { pid, asked: 0, got: sink(), lines: [] };
   drawTalk();
 }
 function drawTalk() {
@@ -913,16 +1174,114 @@ function endDay() {
     <div class="bd"><p>Your team found <b>${got} of ${all.length}</b> exhibits that this day had to offer, and asked <b>${asked}</b> questions in all.</p>
     ${got < all.length ? '<p class="mute">What you missed is still out there, and those leads stay open tomorrow. But tomorrow brings its own work.</p>' : '<p>Nothing on this day got past you.</p>'}
     ${Object.keys(S.pending).length ? `<p>Requests in the pipeline: ${Object.keys(S.pending).length}. Results arrive on their day.</p>` : ''}</div>
-    <div class="ft">${S.dayOver ? '' : '<button class="ghost" id="dstay">Keep working</button>'}<button id="dnext">Go on to chapter ${c.id + 1}</button></div>`);
+    <div class="ft">${S.dayOver ? '' : '<button class="ghost" id="dstay">Keep working</button>'}<button id="dnext">${c.id === ST.chapters.length ? 'Make the accusation' : `Go on to chapter ${c.id + 1}`}</button></div>`);
   if ($('dstay')) $('dstay').onclick = closeDlg;
-  $('dnext').onclick = () => { closeDlg(); nextChapter(); };
+  $('dnext').onclick = () => { closeDlg(); if (c.id === ST.chapters.length) accuse(); else nextChapter(); };
 }
 function nextChapter() {
   log('', `End of chapter ${S.ch}.`);
   S.ch = Math.min(S.ch + 1, ST.chapters.length); S.t = 0; S.dayOver = false; S.turn = 0; S.reviewOnly = false;
   // Requests whose day has come arrive at the start of the chapter.
-  for (const [id, p] of Object.entries(S.pending)) if (p.ready <= S.ch && ST.requests[id].gives) { grant(ST.requests[id].gives, { ex: [], met: [], reqs: [], clips: [] }); delete S.pending[id]; }
+  const got = sink(); S.arrived = [];
+  for (const [id, p] of Object.entries(S.pending)) if (p.ready <= S.ch && ST.requests[id].gives) { grant(ST.requests[id].gives, got); S.have['got:' + id] = 1; S.arrived.push(id); delete S.pending[id]; }
   save(); render();
+}
+
+// ---------- The accusation ----------
+// The ending is sealed with AES-GCM under a key derived (PBKDF2) from the right answer:
+// the killer and the minutes of the blow and of death. Nothing in this page knows the answer.
+const hhmm = (v) => {
+  const m = String(v || '').trim().toLowerCase().match(/^(\d{1,2})[:.h ]?(\d{2})\s*(am|pm|a\.m\.|p\.m\.)?$/);
+  if (!m) return null;
+  let h = Number(m[1]); const min = Number(m[2]);
+  if (m[3]) { const pm = m[3].startsWith('p'); if (h === 12) h = 0; if (pm) h += 12; }
+  return h < 24 && min < 60 ? String(h).padStart(2, '0') + ':' + String(min).padStart(2, '0') : null;
+};
+const b64 = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
+async function openSeal(answer) {
+  const sub = crypto.subtle;
+  const base = await sub.importKey('raw', new TextEncoder().encode(answer), 'PBKDF2', false, ['deriveKey']);
+  const key = await sub.deriveKey({ name: 'PBKDF2', salt: b64(SEALED.s), iterations: SEALED.n, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await sub.decrypt({ name: 'AES-GCM', iv: b64(SEALED.i) }, key, b64(SEALED.c))));
+}
+let pick = null;
+function accuse() {
+  if (S.solved) { S.showEnd = true; save(); render(); return; }
+  dlg(`<div class="hd"><div><div class="kicker">Chapter ${ST.chapters.length} · The accusation</div><h2>Name the killer</h2>
+    <p>The whole team agrees before you submit. If every part is right, the sealed file opens. If not, it stays shut and the team can go back to the board.</p></div></div>
+    <div class="bd accuse"><label>The killer</label><div class="sus">${ST.suspects.map((id) => `<button class="ghost" data-sus="${id}" aria-pressed="${pick === id}">${face(ST.people[id], 'sm')} ${esc(ST.people[id].name)}</button>`).join('')}</div>
+    <label for="a-struck">Struck at (24-hour clock, Tuesday evening)</label><input id="a-struck" placeholder="HH:MM" inputmode="numeric" autocomplete="off">
+    <label for="a-died">Died at</label><input id="a-died" placeholder="HH:MM" inputmode="numeric" autocomplete="off">
+    <p class="mute" id="a-msg" style="margin-top:12px">${S.tries ? `Attempts so far: ${S.tries}.` : ''}</p></div>
+    <div class="ft"><button class="ghost" id="a-back">Back to the case</button><button id="a-go">Submit the accusation</button></div>`);
+  document.querySelectorAll('[data-sus]').forEach((b) => { b.onclick = () => { pick = b.dataset.sus; document.querySelectorAll('[data-sus]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }; });
+  $('a-back').onclick = closeDlg;
+  $('a-go').onclick = async () => {
+    const st = hhmm($('a-struck').value), di = hhmm($('a-died').value), msg = $('a-msg');
+    if (!pick || !st || !di) { msg.textContent = 'Choose a suspect and give both times as HH:MM.'; return; }
+    if (!window.crypto?.subtle || !SEALED) { msg.textContent = 'This browser cannot open the sealed file. Try a current Chrome, Edge, Firefox or Safari.'; return; }
+    $('a-go').disabled = true; msg.textContent = 'Checking the case against every exhibit...';
+    const answer = `${pick}|${st}|${di}`;
+    try {
+      const doc = await openSeal(answer);
+      S.solved = answer; S.showEnd = true; ENDING = doc;
+      log('Garrow', `Accused ${ST.people[pick].name}: struck ${st}, died ${di}. The file opens.`);
+      save(); closeDlg(); render();
+    } catch (e) {
+      S.tries = (S.tries || 0) + 1;
+      log('Garrow', `Accused ${ST.people[pick].name}: struck ${st}, died ${di}. The file stays shut.`);
+      save();
+      $('a-go').disabled = false;
+      msg.textContent = `The file stays shut. Something in that accusation does not fit every exhibit: the person, the blow or the death. Attempts so far: ${S.tries}.`;
+    }
+  };
+}
+let ENDING = null;
+// A fuller markdown for the solution: headings, lists, tables, quotes and rules.
+function mdDoc(src) {
+  const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/`(.+?)`/g, '<code>$1</code>');
+  const out = [], L = src.replace(/\r\n/g, '\n').split('\n');
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i];
+    if (!l.trim()) continue;
+    let m;
+    if ((m = l.match(/^(#{1,4}) (.*)/))) { out.push(`<h${m[1].length + 1}>${inl(m[2])}</h${m[1].length + 1}>`); continue; }
+    if (/^---+$/.test(l.trim())) { out.push('<hr>'); continue; }
+    if (l.startsWith('|')) {
+      const rows = []; for (; i < L.length && L[i].startsWith('|'); i++) rows.push(L[i]); i--;
+      const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      out.push('<table><tr>' + cells(rows[0]).map((c) => `<th>${inl(c)}</th>`).join('') + '</tr>' + rows.slice(2).map((r) => '<tr>' + cells(r).map((c) => `<td>${inl(c)}</td>`).join('') + '</tr>').join('') + '</table>');
+      continue;
+    }
+    if (/^\s*([-*]|\d+\.) /.test(l)) {
+      const items = []; for (; i < L.length && /^\s*([-*]|\d+\.) /.test(L[i]); i++) items.push(L[i]); i--;
+      out.push('<ul>' + items.map((x) => `<li style="margin-left:${Math.floor(x.match(/^\s*/)[0].length / 3) * 18}px">${inl(x.replace(/^\s*([-*]|\d+\.) /, ''))}</li>`).join('') + '</ul>');
+      continue;
+    }
+    if (l.startsWith('>')) {
+      const q = []; for (; i < L.length && L[i].startsWith('>'); i++) q.push(L[i].replace(/^>\s?/, '')); i--;
+      out.push('<blockquote>' + q.filter((x) => x.trim()).map((x) => `<p>${inl(x)}</p>`).join('') + '</blockquote>');
+      continue;
+    }
+    out.push(`<p>${inl(l)}</p>`);
+  }
+  return out.join('');
+}
+async function renderEnding() {
+  $('ending').hidden = false;
+  const card = $('endcard');
+  if (!ENDING) {
+    card.innerHTML = '<p class="mute">Opening the sealed file...</p>';
+    try { ENDING = await openSeal(S.solved); } catch (e) { S.solved = null; S.showEnd = false; save(); return render(); }
+  }
+  const all = Object.keys(ST.exhibits), found = all.filter((id) => has('ex:' + id)).length;
+  card.innerHTML = `<div class="kicker">Case closed</div><h1>The sealed file</h1>
+    <p>Your team named the killer and the two minutes that mattered. You found <b>${found} of ${all.length}</b> exhibits and asked <b>${Object.keys(S.have).filter((k) => k.startsWith('q:')).length}</b> questions${S.tries ? `, and needed <b>${S.tries + 1}</b> accusations` : ' and got it on the first accusation'}.</p>
+    ${mdDoc(ENDING.md)}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><button class="ghost" id="e-back">Back to the case board</button><button class="ghost" id="e-new">Start a new game</button></div>`;
+  $('e-back').onclick = () => { S.showEnd = false; save(); render(); };
+  $('e-new').onclick = restart;
+  window.scrollTo(0, 0);
 }
 
 // ---------- Dialog, toast, menu ----------
@@ -959,6 +1318,7 @@ $('start').onclick = () => {
 $('howto').onclick = howto;
 $('menu').onclick = menu;
 $('endday').onclick = endDay;
+$('accuse').onclick = accuse;
 document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { S.tab = b.dataset.tab; save(); renderPane(); }; });
 load();
 // A team that was reviewing at a "still being written" chapter starts that chapter properly once it exists.
